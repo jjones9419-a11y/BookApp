@@ -1,0 +1,11 @@
+{
+  "name": "My Book Catalogue",
+  "short_name": "My Books",
+  "description": "A private, on-device catalogue of your books.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ee",
+  "theme_color": "#243b35",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#243b35">
-<title>My Book Catalogue — Version 3</title>
+<title>My Book Catalogue — Version 5</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -23,7 +23,7 @@ input,select,textarea{font:inherit;border:1px solid #d7ddd5;border-radius:11px;p
 .filters{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:.9rem}
 .filters select{max-width:190px;padding:8px}
 #books.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
-.book{background:var(--card);border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0}
+.book{background:var(--card);border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0;cursor:pointer;touch-action:manipulation}\n.book:focus-visible{outline:3px solid #729487;outline-offset:3px}
 .cover{height:190px;background:#e8e9e1;display:flex;align-items:center;justify-content:center;color:#738078;overflow:hidden}
 .cover img{width:100%;height:100%;object-fit:cover}.placeholder{padding:15px;text-align:center;font:600 1rem Georgia,serif}
 .info{padding:11px}.title{font:600 1rem Georgia,serif;line-height:1.25}.author{font-size:.85rem;color:var(--muted);margin-top:5px}
@@ -35,8 +35,8 @@ input,select,textarea{font:inherit;border:1px solid #d7ddd5;border-radius:11px;p
 #books.list .cover .placeholder{font-size:.7rem;padding:5px}
 .actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}.actions button{font-size:.78rem;padding:7px 9px}
 .empty{text-align:center;color:var(--muted);padding:45px 15px;background:#fff;border:1px dashed #cbd4cb;border-radius:15px}
-dialog{border:0;border-radius:18px;padding:0;width:min(92vw,520px);max-height:88vh;box-shadow:0 15px 60px #0004}
-dialog::backdrop{background:#13251fcc}.modal{padding:20px;overflow:auto;max-height:88vh}.modal h2{font:600 1.35rem Georgia,serif;margin:0 0 14px}
+dialog{border:0;border-radius:18px;padding:0;width:min(92vw,520px);max-height:calc(var(--vvh, 100dvh) - 20px);box-shadow:0 15px 60px #0004;overscroll-behavior:contain}
+dialog::backdrop{background:#13251fcc}.modal{padding:20px;overflow-y:auto;overscroll-behavior:contain;max-height:calc(var(--vvh, 100dvh) - 20px);-webkit-overflow-scrolling:touch}.modal h2{font:600 1.35rem Georgia,serif;margin:0 0 14px}
 .field{margin:10px 0}.field label{display:block;font-size:.82rem;font-weight:650;margin:0 0 5px}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 #scanner{width:100%;border-radius:12px;background:#111;max-height:48vh;object-fit:cover}
@@ -46,7 +46,7 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 </style>
 </head>
 <body>
-<div class="test-banner">VERSION 4 — READING HISTORY</div>
+<div class="test-banner">VERSION 5 — TAP CARDS + KEYBOARD FIT</div>
 <header><div class="head"><div><h1>My Book Catalogue</h1><div class="sub">Your personal library, wherever you are</div></div><div id="count" aria-live="polite">0 books</div></div></header>
 <main>
 <div class="toolbar">
@@ -105,10 +105,10 @@ function render(){
  const root=$('books');root.className=view;root.innerHTML='';
  if(!arr.length){root.innerHTML=`<div class="empty">${books.length?'No books match your search or filter.':'<strong>Your bookshelf is empty.</strong><br><br>Scan a barcode or add your first book manually.'}</div>`;return}
  for(const b of arr){
-  const card=document.createElement('article');card.className='book';
+  const card=document.createElement('article');card.className='book';card.dataset.bookId=b.id;card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Open details for '+(b.title||'book'));
   const image=b.cover||coverUrl(b.isbn);
   const cover=image?`<img src="${esc(image)}" alt="Cover of ${esc(b.title)}" loading="lazy">`:`<div class="placeholder">${esc(b.title)}</div>`;
-  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':''}">${esc(b.status||'To Read')}</span>${b.genre?`<div class="genre">${esc(b.genre)}</div>`:''}<div class="actions"><button class="secondary" data-detail="${esc(b.id)}">Details</button><button class="ghost" data-edit="${esc(b.id)}">Edit</button></div></div>`;
+  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':''}">${esc(b.status||'To Read')}</span>${b.genre?`<div class="genre">${esc(b.genre)}</div>`:''}</div>`;
   const img=card.querySelector('img');
   if(img)img.onerror=()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:b.title||'Cover unavailable'}))};
   root.append(card);
@@ -141,15 +141,21 @@ $('addBtn').onclick=()=>openForm();$('cancelEdit').onclick=()=>$('editDialog').c
 $('search').oninput=render;$('sort').onchange=render;$('statusFilter').onchange=render;
 $('clearSearch').onclick=()=>{$('search').value='';render()};
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
-$('books').addEventListener('click',e=>{
- const edit=e.target.closest('[data-edit]'),detail=e.target.closest('[data-detail]');
- if(edit){const b=books.find(x=>x.id===edit.dataset.edit);if(b)openForm(b)}
- if(detail){const b=books.find(x=>x.id===detail.dataset.detail);if(!b)return;
+function showBookDetails(b){
  $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p>${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
- $('detailDialog').showModal();$('closeDetail').onclick=()=>$('detailDialog').close();
+ $('detailDialog').showModal();
+ $('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};
  $('deleteBook').onclick=()=>{if(confirm('Delete this book from your catalogue?')){books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save()}};
- }
+}
+$('books').addEventListener('click',e=>{
+ const card=e.target.closest('.book');if(!card)return;
+ const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b);
+});
+$('books').addEventListener('keydown',e=>{
+ if(e.key!=='Enter'&&e.key!==' ')return;
+ const card=e.target.closest('.book');if(!card)return;
+ e.preventDefault();const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b);
 });
 
 // Google Books metadata first, Open Library metadata second. Cover database is tried by ISBN as a fallback.
@@ -213,6 +219,33 @@ $('restoreFile').onchange=async()=>{
  }catch(e){alert('That backup file could not be read.')}
  $('restoreFile').value='';
 };
+
+// Keep open dialogues within the visible screen when the Android keyboard appears.
+function fitDialogToVisibleScreen(){
+ const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
+ document.documentElement.style.setProperty('--vvh',h+'px');
+ const openDialog=document.querySelector('dialog[open]');
+ if(openDialog){
+  openDialog.style.maxHeight=Math.max(180,h-16)+'px';
+  const modal=openDialog.querySelector('.modal');
+  if(modal)modal.style.maxHeight=Math.max(160,h-16)+'px';
+ }
+}
+if(window.visualViewport){
+ window.visualViewport.addEventListener('resize',fitDialogToVisibleScreen);
+ window.visualViewport.addEventListener('scroll',fitDialogToVisibleScreen);
+}
+window.addEventListener('resize',fitDialogToVisibleScreen);
+document.addEventListener('focusin',e=>{
+ if(e.target.matches('input,textarea,select')){
+  fitDialogToVisibleScreen();
+  setTimeout(()=>e.target.scrollIntoView({block:'nearest',behavior:'smooth'}),180);
+ }
+});
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{
+ d.style.maxHeight='';const m=d.querySelector('.modal');if(m)m.style.maxHeight='';
+}));
+
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
 </script>

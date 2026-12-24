@@ -254,12 +254,20 @@ document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>{currentLibraryV
 $('clearSearch').onclick=()=>{$('search').value='';render()};
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
 function showBookDetails(b){
- $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p>${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
+ const searchTerms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
+ const q=encodeURIComponent(b.isbn||searchTerms);
+ const priceLinks=(b.status||'To Read')==='To Buy'?`<div class="field"><strong>Find this book online</strong><p class="note">Search these shops for current listings and prices. Prices and postage are checked on the shop websites.</p><div class="toolbar"><a class="filebtn" href="https://www.amazon.co.uk/s?k=${q}" target="_blank" rel="noopener">Amazon</a><a class="filebtn" href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(searchTerms||b.isbn||'')}" target="_blank" rel="noopener">AbeBooks</a><a class="filebtn" href="https://www.worldofbooks.com/en-gb/search?q=${q}" target="_blank" rel="noopener">World of Books</a></div></div>`:'';
+ $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p>${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
  $('detailDialog').showModal();
  $('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};
  $('deleteBook').onclick=()=>{if(confirm('Delete this book from your catalogue?')){books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save()}};
 }
+$('detailDialog').addEventListener('click',e=>{
+ if(e.target===$('detailDialog')) $('detailDialog').close();
+});
+$('detailDialog').addEventListener('cancel',()=>{$('detailDialog').close()});
+
 $('books').addEventListener('click',e=>{
  const card=e.target.closest('.book');if(!card)return;
  const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b);

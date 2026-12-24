@@ -248,3 +248,104 @@ dialog[open]{
  .modal-form .modal-footer{padding:8px 15px calc(8px + env(safe-area-inset-bottom))}
  .modal-form .formgrid{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Version 24: force compact form sizing and prevent stale broad modal rules */
+dialog#editDialog,
+dialog#scanDialog{
+ box-sizing:border-box!important;
+ width:calc(100vw - 32px)!important;
+ max-width:540px!important;
+ max-height:calc(var(--vvh,100dvh) - 12px)!important;
+ margin:0!important;
+ overflow:hidden!important;
+}
+#editDialog .modal.modal-form,
+#scanDialog .modal.modal-form{
+ display:flex!important;
+ flex-direction:column!important;
+ box-sizing:border-box!important;
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+ height:calc(var(--vvh,100dvh) - 12px)!important;
+ max-height:calc(var(--vvh,100dvh) - 12px)!important;
+ padding:0!important;
+ overflow:hidden!important;
+}
+#editDialog .modal-header,
+#scanDialog .modal-header{
+ flex:0 0 auto!important;
+ padding:10px 16px!important;
+}
+#editDialog .modal-header h2,
+#scanDialog .modal-header h2{
+ position:static!important;
+ margin:0!important;
+ padding:0!important;
+ font-size:23px!important;
+ line-height:1.1!important;
+}
+#editDialog .modal-body,
+#scanDialog .modal-body{
+ flex:1 1 auto!important;
+ min-height:0!important;
+ width:100%!important;
+ box-sizing:border-box!important;
+ padding:5px 16px 9px!important;
+ overflow-y:auto!important;
+ overflow-x:hidden!important;
+}
+#editDialog .modal-body .field,
+#scanDialog .modal-body .field{
+ margin:5px 0!important;
+ min-width:0!important;
+}
+#editDialog .modal-body .field label,
+#scanDialog .modal-body .field label{
+ margin:0 0 3px!important;
+ font-size:11px!important;
+}
+#editDialog .modal-body input,
+#editDialog .modal-body select,
+#editDialog .modal-body textarea,
+#scanDialog .modal-body input,
+#scanDialog .modal-body select,
+#scanDialog .modal-body textarea{
+ display:block!important;
+ box-sizing:border-box!important;
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+ padding:8px 10px!important;
+}
+#editDialog #description{
+ height:76px!important;
+ min-height:76px!important;
+ max-height:76px!important;
+}
+#editDialog .modal-body .formgrid{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ gap:0!important;
+}
+#editDialog .modal-body .note{
+ margin:5px 0!important;
+ font-size:10px!important;
+}
+#editDialog .modal-footer,
+#scanDialog .modal-footer{
+ flex:0 0 auto!important;
+ position:relative!important;
+ margin:0!important;
+ padding:8px 16px calc(8px + env(safe-area-inset-bottom))!important;
+}
+@media(min-width:521px){
+ #editDialog .modal-body .formgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important}
+}
+:root[data-theme="dark"] #editDialog .modal-header,
+:root[data-theme="dark"] #editDialog .modal-footer,
+:root[data-theme="dark"] #scanDialog .modal-header,
+:root[data-theme="dark"] #scanDialog .modal-footer{
+ background:#282d29!important;
+}

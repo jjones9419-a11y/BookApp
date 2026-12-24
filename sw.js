@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'my-book-catalogue-shell-v3';
+const CACHE_NAME = 'my-book-catalogue-shell-v4';
 
 const APP_FILES = [
   './',
@@ -44,7 +44,7 @@ self.addEventListener('fetch', event => {
 
   if (isAppAsset) {
     event.respondWith(
-      fetch(request).then(response => {
+      fetch(request, {cache:'no-store'}).then(response => {
         if (response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));

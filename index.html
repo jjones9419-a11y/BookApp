@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#243b35">
-<title>My Book Catalogue</title>
+<title>My Book Catalogue — Version 3</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:light;--ink:#20312d;--muted:#687873;--paper:#f6f4ee;--card:#fff;--green:#29483e;--line:#e4e5dc}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+.test-banner{background:#ffeb00;color:#000;padding:16px;text-align:center;font-size:clamp(20px,5vw,28px);font-weight:800}
 header{background:var(--green);color:white;padding:22px 18px 18px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px #0002}
 .head{max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font:600 1.35rem Georgia,serif;margin:0}.sub{font-size:.82rem;opacity:.8;margin-top:4px}
@@ -19,19 +20,20 @@ button,.filebtn{border:0;border-radius:12px;padding:11px 14px;background:var(--g
 button.secondary,.filebtn{background:#e5ebe4;color:var(--green)}button.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
 input,select,textarea{font:inherit;border:1px solid #d7ddd5;border-radius:11px;padding:11px;background:white;color:var(--ink);width:100%}
 .searchrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0}
-.filters{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:12px 0;color:var(--muted);font-size:.9rem}
+.filters{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:.9rem}
 .filters select{max-width:190px;padding:8px}
 #books.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
 .book{background:var(--card);border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0}
 .cover{height:190px;background:#e8e9e1;display:flex;align-items:center;justify-content:center;color:#738078;overflow:hidden}
 .cover img{width:100%;height:100%;object-fit:cover}.placeholder{padding:15px;text-align:center;font:600 1rem Georgia,serif}
-.info{padding:11px}.title{font:600 1rem Georgia,serif;line-height:1.25}.author{font-size:.85rem;color:var(--muted);margin-top:5px}.genre{font-size:.72rem;color:#526b5e;margin-top:8px}
-#books.list{display:flex;flex-direction:column;gap:9px}
-#books.list .book{display:flex;min-height:112px}
-#books.list .cover{width:76px;height:112px;flex:0 0 76px}
-#books.list .info{padding:12px;flex:1}
+.info{padding:11px}.title{font:600 1rem Georgia,serif;line-height:1.25}.author{font-size:.85rem;color:var(--muted);margin-top:5px}
+.genre{font-size:.72rem;color:#526b5e;margin-top:8px}
+.status-pill{display:inline-block;margin-top:8px;padding:4px 9px;border-radius:999px;background:#e5ebe4;color:#29483e;font-size:.75rem;font-weight:700}
+.status-pill.read{background:#e7e9f7;color:#3f477c}
+#books.list{display:flex;flex-direction:column;gap:9px}#books.list .book{display:flex;min-height:112px}
+#books.list .cover{width:76px;height:112px;flex:0 0 76px}#books.list .info{padding:12px;flex:1}
 #books.list .cover .placeholder{font-size:.7rem;padding:5px}
-.actions{display:flex;gap:7px;margin-top:9px}.actions button{font-size:.78rem;padding:7px 9px}
+.actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}.actions button{font-size:.78rem;padding:7px 9px}
 .empty{text-align:center;color:var(--muted);padding:45px 15px;background:#fff;border:1px dashed #cbd4cb;border-radius:15px}
 dialog{border:0;border-radius:18px;padding:0;width:min(92vw,520px);max-height:88vh;box-shadow:0 15px 60px #0004}
 dialog::backdrop{background:#13251fcc}.modal{padding:20px;overflow:auto;max-height:88vh}.modal h2{font:600 1.35rem Georgia,serif;margin:0 0 14px}
@@ -44,9 +46,7 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 </style>
 </head>
 <body>
-<div style="background:#ffeb00;color:#000;padding:20px;text-align:center;font-size:26px;font-weight:bold;">
-  TEST VERSION 2 — UPDATE WORKING
-</div>
+<div class="test-banner">VERSION 3 — COVERS + READING STATUS</div>
 <header><div class="head"><div><h1>My Book Catalogue</h1><div class="sub">Your personal library, wherever you are</div></div><div id="count" aria-live="polite">0 books</div></div></header>
 <main>
 <div class="toolbar">
@@ -54,7 +54,12 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 <button id="viewBtn" class="secondary" aria-label="Switch view">☷ List view</button>
 </div>
 <div class="searchrow"><input id="search" type="search" placeholder="Search title, author, ISBN or genre…" aria-label="Search books"><button id="clearSearch" class="secondary">Clear</button></div>
-<div class="filters"><span id="shown">Your collection</span><select id="sort" aria-label="Sort books"><option value="title">Sort: title A–Z</option><option value="author">Sort: author A–Z</option><option value="newest">Sort: recently added</option></select></div>
+<div class="toolbar"><button id="backupBtn" class="ghost">⇩ Backup</button><label class="filebtn">⇧ Restore<input id="restoreFile" type="file" accept="application/json" hidden></label></div>
+<div class="filters">
+<span id="shown">Your collection</span>
+<select id="statusFilter" aria-label="Filter reading status"><option value="all">All books</option><option value="To Read">To Read</option><option value="Read">Read</option></select>
+<select id="sort" aria-label="Sort books"><option value="title">Sort: title A–Z</option><option value="author">Sort: author A–Z</option><option value="newest">Sort: recently added</option></select>
+</div>
 <div id="books" class="grid"></div>
 <footer>Saved on this device. Export a backup regularly to keep a copy safe.</footer>
 </main>
@@ -66,6 +71,7 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 <div class="field"><label for="description">Headline / short description</label><textarea id="description" rows="3" maxlength="1000"></textarea></div>
 <div class="formgrid"><div class="field"><label for="genre">Genre</label><input id="genre" placeholder="e.g. History"></div><div class="field"><label for="year">Year published</label><input id="year" inputmode="numeric" maxlength="4"></div></div>
 <div class="formgrid"><div class="field"><label for="publisher">Publisher</label><input id="publisher"></div><div class="field"><label for="isbn">ISBN</label><input id="isbn" inputmode="numeric"></div></div>
+<div class="field"><label for="readingStatus">Reading status</label><select id="readingStatus"><option value="To Read">To Read</option><option value="Read">Read</option></select></div>
 <div class="field"><label for="notes">My notes</label><textarea id="notes" rows="2"></textarea></div>
 <div class="modal-actions"><button type="button" class="secondary" id="cancelEdit">Cancel</button><button type="submit">Save book</button></div>
 </form></dialog>
@@ -77,8 +83,8 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 <div class="field"><label for="isbnManual">Or enter ISBN</label><input id="isbnManual" inputmode="numeric" placeholder="e.g. 9780140328721"></div>
 <div class="modal-actions"><button id="lookupManual" type="button">Look up ISBN</button><button id="closeScan" type="button" class="secondary">Close</button></div>
 </div></dialog>
-
 <dialog id="detailDialog"><div class="modal" id="detailContent"></div></dialog>
+
 <script>
 const $=id=>document.getElementById(id);
 const DB='my-book-catalogue-v1';
@@ -87,18 +93,22 @@ try{books=JSON.parse(localStorage.getItem(DB)||'[]');if(!Array.isArray(books))bo
 let view='grid',stream=null,detector=null,scanActive=false;
 const save=()=>{localStorage.setItem(DB,JSON.stringify(books));render()};
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function coverUrl(isbn){const clean=String(isbn||'').replace(/[^0-9Xx]/g,'');return clean?'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(clean)+'-L.jpg?default=false':''}
 function render(){
- const q=$('search').value.toLowerCase().trim(),sort=$('sort').value;
- let arr=books.filter(b=>[b.title,b.author,b.isbn,b.genre,b.description].join(' ').toLowerCase().includes(q));
+ const q=$('search').value.toLowerCase().trim(),sort=$('sort').value,status=$('statusFilter').value;
+ let arr=books.filter(b=>[b.title,b.author,b.isbn,b.genre,b.description].join(' ').toLowerCase().includes(q)&&(status==='all'||(b.status||'To Read')===status));
  arr.sort((a,b)=>sort==='author'?(a.author||'').localeCompare(b.author||''):sort==='newest'?(b.added||0)-(a.added||0):(a.title||'').localeCompare(b.title||''));
  $('count').textContent=books.length+' '+(books.length===1?'book':'books');
  $('shown').textContent=arr.length===books.length?'Your collection':`Showing ${arr.length} of ${books.length}`;
  const root=$('books');root.className=view;root.innerHTML='';
- if(!arr.length){root.innerHTML=`<div class="empty">${books.length?'No books match your search.':'<strong>Your bookshelf is empty.</strong><br><br>Scan a barcode or add your first book manually.'}</div>`;return}
+ if(!arr.length){root.innerHTML=`<div class="empty">${books.length?'No books match your search or filter.':'<strong>Your bookshelf is empty.</strong><br><br>Scan a barcode or add your first book manually.'}</div>`;return}
  for(const b of arr){
   const card=document.createElement('article');card.className='book';
-  const cover=b.cover?`<img src="${esc(b.cover)}" alt="Cover of ${esc(b.title)}" loading="lazy">`:`<div class="placeholder">${esc(b.title)}</div>`;
-  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div>${b.genre?`<div class="genre">${esc(b.genre)}</div>`:''}<div class="actions"><button class="secondary" data-detail="${esc(b.id)}">Details</button><button class="ghost" data-edit="${esc(b.id)}">Edit</button></div></div>`;
+  const image=b.cover||coverUrl(b.isbn);
+  const cover=image?`<img src="${esc(image)}" alt="Cover of ${esc(b.title)}" loading="lazy">`:`<div class="placeholder">${esc(b.title)}</div>`;
+  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':''}">${esc(b.status||'To Read')}</span>${b.genre?`<div class="genre">${esc(b.genre)}</div>`:''}<div class="actions"><button class="secondary" data-detail="${esc(b.id)}">Details</button><button class="ghost" data-edit="${esc(b.id)}">Edit</button></div></div>`;
+  const img=card.querySelector('img');
+  if(img)img.onerror=()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:b.title||'Cover unavailable'}))};
   root.append(card);
  }
 }
@@ -106,40 +116,41 @@ function openForm(b={}){
  $('bookForm').reset();$('bookId').value=b.id||'';
  $('formHeading').textContent=b.id?'Edit book':'Add a book';
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])$(k).value=b[k]||'';
+ $('readingStatus').value=b.status||'To Read';
  $('editDialog').showModal();$('title').focus();
 }
 $('bookForm').addEventListener('submit',e=>{
  e.preventDefault();const id=$('bookId').value,old=books.find(b=>b.id===id)||{};
  const b={...old,id:id||crypto.randomUUID(),added:old.added||Date.now()};
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])b[k]=$(k).value.trim();
+ b.status=$('readingStatus').value;
+ if(!b.cover&&b.isbn)b.cover=coverUrl(b.isbn);
  books=books.filter(x=>x.id!==b.id);books.push(b);$('editDialog').close();save();
 });
 $('addBtn').onclick=()=>openForm();$('cancelEdit').onclick=()=>$('editDialog').close();
-$('search').oninput=render;$('sort').onchange=render;$('clearSearch').onclick=()=>{$('search').value='';render()};
+$('search').oninput=render;$('sort').onchange=render;$('statusFilter').onchange=render;
+$('clearSearch').onclick=()=>{$('search').value='';render()};
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
 $('books').addEventListener('click',e=>{
  const edit=e.target.closest('[data-edit]'),detail=e.target.closest('[data-detail]');
  if(edit){const b=books.find(x=>x.id===edit.dataset.edit);if(b)openForm(b)}
  if(detail){const b=books.find(x=>x.id===detail.dataset.detail);if(!b)return;
- $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p>${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
+ $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p>${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
  $('detailDialog').showModal();$('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};
  $('deleteBook').onclick=()=>{if(confirm('Delete this book from your catalogue?')){books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save()}};
  }
 });
 
-// ISBN lookup: Google Books first, Open Library as a fallback.
-// If neither database finds the book, retain the scanned ISBN and allow manual saving.
+// Google Books metadata first, Open Library metadata second. Cover database is tried by ISBN as a fallback.
 async function lookup(isbn){
  isbn=String(isbn||'').replace(/[^0-9Xx]/g,'').toUpperCase();
  if(!isbn){$('scanStatus').textContent='Enter an ISBN first.';return}
- $('isbnManual').value=isbn;
- $('scanStatus').textContent='Looking up book details…';
+ $('isbnManual').value=isbn;$('scanStatus').textContent='Looking up book details…';
  let found=null;
  try{
   const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+encodeURIComponent(isbn));
-  if(r.ok){
-   const info=(await r.json()).items?.[0]?.volumeInfo;
+  if(r.ok){const info=(await r.json()).items?.[0]?.volumeInfo;
    if(info)found={title:info.title||'',author:(info.authors||[]).join(', '),description:info.description||'',genre:(info.categories||[]).join(', '),year:(info.publishedDate||'').slice(0,4),publisher:info.publisher||'',isbn,cover:(info.imageLinks?.thumbnail||info.imageLinks?.smallThumbnail||'').replace('http:','https:')};
   }
  }catch(err){console.warn('Google Books lookup failed:',err)}
@@ -147,23 +158,21 @@ async function lookup(isbn){
   try{
    const url='https://openlibrary.org/api/books?bibkeys=ISBN:'+encodeURIComponent(isbn)+'&format=json&jscmd=data';
    const r=await fetch(url);
-   if(r.ok){
-    const item=(await r.json())['ISBN:'+isbn];
+   if(r.ok){const item=(await r.json())['ISBN:'+isbn];
     if(item)found={title:item.title||'',author:(item.authors||[]).map(a=>a.name).filter(Boolean).join(', '),description:typeof item.notes==='string'?item.notes:(item.notes?.value||''),genre:(item.subjects||[]).slice(0,3).map(s=>s.name||s).join(', '),year:(item.publish_date||'').slice(-4),publisher:(item.publishers||[]).map(p=>p.name).filter(Boolean).join(', '),isbn,cover:item.cover?.large||item.cover?.medium||item.cover?.small||''};
    }
   }catch(err){console.warn('Open Library lookup failed:',err)}
  }
  stopScanner();$('scanDialog').close();
- if(found&&found.title){openForm(found);return}
- openForm({isbn});
- alert('No automatic match was found. The scanned ISBN has been kept in the form. Enter the title and save the book manually.');
+ if(found&&found.title){if(!found.cover)found.cover=coverUrl(isbn);openForm(found);return}
+ openForm({isbn,cover:coverUrl(isbn)});
+ alert('No automatic book details were found. The ISBN has been kept. You can enter the title and save it; the app will still try to show a cover using the ISBN.');
 }
 async function startScanner(){
  $('scanDialog').showModal();$('scanStatus').textContent='Starting camera…';
  if(!('BarcodeDetector'in window)){$('scanStatus').textContent='Live barcode scanning is not supported by this browser. Enter the ISBN below instead.';return}
  try{
-  const formats=await BarcodeDetector.getSupportedFormats();
-  const supported=formats.filter(f=>['ean_13','ean_8','upc_a','upc_e'].includes(f));
+  const formats=await BarcodeDetector.getSupportedFormats(),supported=formats.filter(f=>['ean_13','ean_8','upc_a','upc_e'].includes(f));
   if(!supported.length)throw Error('No compatible barcode formats');
   detector=new BarcodeDetector({formats:supported});
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
@@ -183,16 +192,19 @@ $('lookupManual').onclick=()=>lookup($('isbnManual').value);
 $('scanDialog').addEventListener('close',stopScanner);
 $('isbnManual').addEventListener('keydown',e=>{if(e.key==='Enter')lookup(e.target.value)});
 
-function exportBooks(){
+$('backupBtn').onclick=()=>{
  const blob=new Blob([JSON.stringify(books,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='my-book-catalogue-backup.json';a.click();URL.revokeObjectURL(url);
-}
-const backupBtn=document.createElement('button');backupBtn.className='ghost';backupBtn.textContent='⇩ Backup';backupBtn.onclick=exportBooks;$('clearSearch').after(backupBtn);
-const importLabel=document.createElement('label');importLabel.className='filebtn';importLabel.textContent='⇧ Restore';importLabel.style.cursor='pointer';
-const file=document.createElement('input');file.type='file';file.accept='application/json';file.hidden=true;
-file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!Array.isArray(data))throw Error();const map=new Map(books.map(b=>[b.id,b]));data.forEach(b=>{if(b.title)map.set(b.id||crypto.randomUUID(),{...b,id:b.id||crypto.randomUUID()})});books=[...map.values()];save();alert('Backup restored.')}catch(e){alert('That backup file could not be read.')}};
-importLabel.append(file);backupBtn.after(importLabel);
+};
+$('restoreFile').onchange=async()=>{
+ try{const f=$('restoreFile').files[0];if(!f)return;const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();
+  const map=new Map(books.map(b=>[b.id,b]));data.forEach(b=>{if(b.title){const id=b.id||crypto.randomUUID();map.set(id,{...b,id,status:b.status||'To Read'})}});
+  books=[...map.values()];save();alert('Backup restored.');
+ }catch(e){alert('That backup file could not be read.')}
+ $('restoreFile').value='';
+};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
 </script>
-</body></html>
+</body>
+</html>

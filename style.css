@@ -128,3 +128,42 @@ dialog[open]{
  .modal-form .modal-body{padding:5px 17px 12px}
  .modal-form .modal-footer{padding:9px 17px calc(9px + env(safe-area-inset-bottom))}
 }
+
+
+/* Version 22: prevent the keyboard form panel overflowing horizontally */
+dialog[open]{
+ width: min(540px, calc(100vw - 24px));
+ max-width: calc(100vw - 24px);
+ overflow-x: hidden;
+}
+.modal.modal-form{
+ width:100%;
+ max-width:100%;
+ min-width:0;
+}
+.modal-form .modal-header,
+.modal-form .modal-body,
+.modal-form .modal-footer{
+ width:100%;
+ max-width:100%;
+ min-width:0;
+}
+.modal-form .modal-body{
+ overflow-x:hidden;
+}
+.modal-form input,
+.modal-form select,
+.modal-form textarea{
+ min-width:0;
+ max-width:100%;
+}
+@media(max-width:520px){
+ dialog[open]{
+  width:calc(100vw - 24px);
+  max-width:calc(100vw - 24px);
+ }
+ .modal.modal-form{
+  width:100%;
+  max-width:100%;
+ }
+}

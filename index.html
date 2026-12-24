@@ -77,6 +77,17 @@ footer{text-align:center;color:#91897d;font-size:11px;padding:18px}
 @media(max-width:360px){.cover{height:160px}.toolbar button,.filebtn{font-size:10px;padding:9px 9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
+
+/* Version 14 layout fixes */
+.book-shop-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.book-shop-links a{display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;border:1px solid #e5ddd1;border-radius:7px;background:#f5f0e8;color:#655244;text-decoration:none;font:650 10px/1.2 system-ui;white-space:nowrap}
+.book-shop-links a:active{background:#eee4d8}
+.bottom-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:rgba(255,253,248,.96);border-top:1px solid var(--line);backdrop-filter:blur(12px)}
+.bottom-nav button{border:0;background:transparent;border-radius:9px;padding:6px 2px;color:#817c72;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 9px/1.2 system-ui;min-width:0;white-space:nowrap}
+.bottom-nav button .bottom-icon{font-size:16px;line-height:1.2}
+.bottom-nav button.active{background:#f2e8df;color:#8d5038}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+@media(min-width:760px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 32px));border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}}
 </style>
 </head>
 <body>
@@ -117,6 +128,7 @@ footer{text-align:center;color:#91897d;font-size:11px;padding:18px}
 <div class="field"><label for="description">Headline / short description</label><textarea id="description" rows="3" maxlength="1000"></textarea></div>
 <div class="formgrid"><div class="field"><label for="genre">Genre</label><input id="genre" placeholder="e.g. History"></div><div class="field"><label for="year">Year published</label><input id="year" inputmode="numeric" maxlength="4"></div></div>
 <div class="formgrid"><div class="field"><label for="publisher">Publisher</label><input id="publisher"></div><div class="field"><label for="isbn">ISBN</label><input id="isbn" inputmode="numeric"></div></div>
+<div class="field"><label for="bookFormat">Format</label><select id="bookFormat"><option value="Paperback">Paperback</option><option value="Hardback">Hardback</option><option value="Kindle / eBook">Kindle / eBook</option></select></div>
 <div class="field"><label for="readingStatus">Reading status</label><select id="readingStatus"><option value="To Read">To Read</option><option value="Reading">Reading</option><option value="Read">Read</option><option value="To Buy">To Buy</option></select></div>
 <div class="formgrid"><div class="field"><label for="startedAt">Date started</label><input id="startedAt" type="date"></div><div class="field"><label for="finishedAt">Date finished</label><input id="finishedAt" type="date"></div></div>
 <p class="note">Dates are filled in automatically when you change a book to Reading or Read. You can adjust them here.</p>
@@ -188,7 +200,7 @@ function render(){
   const terms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
   const search=encodeURIComponent(b.isbn||terms);
   const shops=isToBuy?`<div class="book-shop-links"><a href="https://www.amazon.co.uk/s?k=${search}" target="_blank" rel="noopener">Amazon</a><a href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(terms)}" target="_blank" rel="noopener">AbeBooks</a><a href="https://www.worldofbooks.com/en-gb/search?q=${search}" target="_blank" rel="noopener">World of Books</a></div>`:'';
-  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}</div>`;
+  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span><span class="status-pill" style="margin-left:5px;background:#f0eee7;color:#68614f">${esc(b.format||'Paperback')}</span>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}</div>`;
   const img=card.querySelector('img');
   if(img)img.onerror=()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:b.title||'Cover unavailable'}))};
   root.append(card);
@@ -205,6 +217,7 @@ function openForm(b={}){
  $('bookForm').reset();$('bookId').value=b.id||'';
  $('formHeading').textContent=b.id?'Edit book':'Add a book';
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])$(k).value=b[k]||'';
+ $('bookFormat').value=b.format||'Paperback';
  $('readingStatus').value=b.status||'To Read';
  $('startedAt').value=b.startedAt||'';$('finishedAt').value=b.finishedAt||'';
  $('editDialog').showModal();$('title').focus();
@@ -214,6 +227,7 @@ $('bookForm').addEventListener('submit',e=>{
  const b={...old,id:id||crypto.randomUUID(),added:old.added||Date.now()};
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])b[k]=$(k).value.trim();
  const newStatus=$('readingStatus').value,oldStatus=old.status||'To Read';
+ b.format=$('bookFormat').value||'Paperback';
  b.status=newStatus;
  b.startedAt=$('startedAt').value;
  b.finishedAt=$('finishedAt').value;
@@ -233,7 +247,7 @@ function showBookDetails(b){
  const searchTerms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
  const q=encodeURIComponent(b.isbn||searchTerms);
  const priceLinks=(b.status||'To Read')==='To Buy'?`<div class="field"><strong>Find this book online</strong><p class="note">Search these shops for current listings and prices. Prices and postage are checked on the shop websites.</p><div class="toolbar"><a class="filebtn" href="https://www.amazon.co.uk/s?k=${q}" target="_blank" rel="noopener">Amazon</a><a class="filebtn" href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(searchTerms||b.isbn||'')}" target="_blank" rel="noopener">AbeBooks</a><a class="filebtn" href="https://www.worldofbooks.com/en-gb/search?q=${q}" target="_blank" rel="noopener">World of Books</a></div></div>`:'';
- $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p>${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
+ $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p><p><strong>Format:</strong> ${esc(b.format||'Paperback')}</p>${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
  $('detailDialog').showModal();
  $('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};

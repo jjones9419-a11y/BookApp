@@ -349,3 +349,71 @@ dialog#scanDialog{
 :root[data-theme="dark"] #scanDialog .modal-footer{
  background:#282d29!important;
 }
+
+
+/* Version 25: dialog and form must never exceed the viewport width */
+html, body{
+ max-width:100%;
+ overflow-x:hidden!important;
+}
+dialog#editDialog,
+dialog#scanDialog{
+ box-sizing:border-box!important;
+ width:auto!important;
+ inline-size:min(540px, calc(100vw - 32px))!important;
+ max-width:calc(100vw - 32px)!important;
+ min-width:0!important;
+ padding:0!important;
+ border-width:1px!important;
+ overflow-x:hidden!important;
+}
+dialog#editDialog .modal.modal-form,
+dialog#scanDialog .modal.modal-form{
+ box-sizing:border-box!important;
+ width:100%!important;
+ inline-size:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+ margin:0!important;
+ padding:0!important;
+ overflow-x:hidden!important;
+}
+dialog#editDialog .modal-header,
+dialog#editDialog .modal-body,
+dialog#editDialog .modal-footer,
+dialog#scanDialog .modal-header,
+dialog#scanDialog .modal-body,
+dialog#scanDialog .modal-footer{
+ box-sizing:border-box!important;
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+}
+dialog#editDialog .modal-body,
+dialog#scanDialog .modal-body{
+ overflow-x:hidden!important;
+}
+dialog#editDialog .formgrid,
+dialog#editDialog .field,
+dialog#editDialog input,
+dialog#editDialog select,
+dialog#editDialog textarea,
+dialog#scanDialog .field,
+dialog#scanDialog input{
+ box-sizing:border-box!important;
+ min-width:0!important;
+ max-width:100%!important;
+}
+dialog#editDialog input,
+dialog#editDialog select,
+dialog#editDialog textarea,
+dialog#scanDialog input{
+ width:100%!important;
+}
+@media(max-width:520px){
+ dialog#editDialog,
+ dialog#scanDialog{
+  width:calc(100vw - 32px)!important;
+  max-width:calc(100vw - 32px)!important;
+ }
+}

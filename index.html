@@ -77,47 +77,11 @@ footer{text-align:center;color:#91897d;font-size:11px;padding:18px}
 @media(max-width:360px){.cover{height:160px}.toolbar button,.filebtn{font-size:10px;padding:9px 9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
-.menu-button{width:42px;height:42px;padding:0;border:1px solid var(--line);background:#fffdf8;color:var(--ink);border-radius:11px;font-size:20px;display:grid;place-items:center}
-.head-left{display:flex;align-items:center;gap:13px}
-.drawer-scrim{position:fixed;inset:0;background:#29292388;z-index:20;opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
-.drawer-scrim.open{opacity:1;visibility:visible}
-.drawer{position:fixed;z-index:21;inset:0 auto 0 0;width:min(84vw,310px);background:#fffdf8;border-right:1px solid var(--line);box-shadow:15px 0 45px #34291f20;transform:translateX(-105%);transition:transform .24s ease;padding:22px 16px;display:flex;flex-direction:column;gap:8px}
-.drawer.open{transform:translateX(0)}
-.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:2px 5px 20px;border-bottom:1px solid var(--line);margin-bottom:9px}
-.drawer-title{font:560 23px Georgia,serif;letter-spacing:-.03em}
-.drawer-close{width:36px;height:36px;padding:0;border:0;background:transparent;font-size:22px;color:var(--muted)}
-.nav-item{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 13px;border:0;background:transparent;color:#4b4941;border-radius:10px;font-size:14px;font-weight:600}
-.nav-item:hover{background:#f5f0e8;box-shadow:none;transform:none}
-.nav-item.active{background:#f2e8df;color:#8d5038}
-.nav-icon{width:22px;text-align:center;font-size:16px;color:#8a8275}
-.nav-count{margin-left:auto;font-size:11px;color:#938a7d;font-weight:600}
-.drawer-note{margin-top:auto;padding:15px 8px 4px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.5}
-
-
-.book-shop-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
-.book-shop-links a{display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;border:1px solid #e5ddd1;border-radius:7px;background:#f5f0e8;color:#655244;text-decoration:none;font:650 10px/1.2 system-ui;white-space:nowrap}
-.book-shop-links a:active{background:#eee4d8}
-.bottom-nav{position:fixed;z-index:15;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:#fffdf8f2;border-top:1px solid var(--line);backdrop-filter:blur(12px)}
-.bottom-nav button{border:0;background:transparent;border-radius:9px;padding:6px 2px;color:#817c72;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 9px/1.2 system-ui;min-width:0}
-.bottom-nav button .bottom-icon{font-size:16px;line-height:1.2}
-.bottom-nav button.active{background:#f2e8df;color:#8d5038}
-body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
-@media(min-width:760px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 32px));border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}}
 </style>
 </head>
 <body>
 <div class="test-banner">LIBRARY</div>
-<header><div class="head"><div class="head-left"><button class="menu-button" id="menuOpen" aria-label="Open library menu">☰</button><h1>Library</h1></div><div class="count-box"><span id="count" aria-live="polite">0</span><div class="count-caption">Books</div></div></div></header>
-<div class="drawer-scrim" id="drawerScrim"></div>
-<nav class="drawer" id="libraryDrawer" aria-label="Library views">
- <div class="drawer-head"><div class="drawer-title">Your library</div><button class="drawer-close" id="menuClose" aria-label="Close menu">×</button></div>
- <button class="nav-item active" data-view="all"><span class="nav-icon">⌂</span>Home<span class="nav-count" id="nav-all">0</span></button>
- <button class="nav-item" data-view="To Read"><span class="nav-icon">○</span>To Read<span class="nav-count" id="nav-toread">0</span></button>
- <button class="nav-item" data-view="Reading"><span class="nav-icon">◷</span>Reading<span class="nav-count" id="nav-reading">0</span></button>
- <button class="nav-item" data-view="Read"><span class="nav-icon">✓</span>Read<span class="nav-count" id="nav-read">0</span></button>
- <button class="nav-item" data-view="To Buy"><span class="nav-icon">＋</span>To Buy<span class="nav-count" id="nav-tobuy">0</span></button>
- <div class="drawer-note">Your personal book collection</div>
-</nav>
+<header><div class="head"><div class="head-left"><h1>Library</h1></div><div class="count-box"><span id="count" aria-live="polite">0</span><div class="count-caption">Books</div></div></div></header>
 <nav class="bottom-nav" aria-label="Quick library navigation">
  <button class="active" data-view="all" aria-label="Home"><span class="bottom-icon">⌂</span><span>Home</span></button>
  <button data-view="To Read" aria-label="To Read"><span class="bottom-icon">○</span><span>To Read</span></button>
@@ -213,12 +177,7 @@ function render(){
  arr.sort((a,b)=>sort==='author'?(a.author||'').localeCompare(b.author||''):sort==='newest'?(b.added||0)-(a.added||0):(a.title||'').localeCompare(b.title||''));
  $('count').textContent=books.length;
  $('shown').textContent=arr.length===books.length?'Your collection':`Showing ${arr.length} of ${books.length}`;
- $('nav-all').textContent=books.length;
- $('nav-toread').textContent=books.filter(b=>(b.status||'To Read')==='To Read').length;
- $('nav-reading').textContent=books.filter(b=>b.status==='Reading').length;
- $('nav-read').textContent=books.filter(b=>b.status==='Read').length;
- $('nav-tobuy').textContent=books.filter(b=>b.status==='To Buy').length;
- document.querySelectorAll('.nav-item,.bottom-nav button').forEach(n=>n.classList.toggle('active',n.dataset.view===currentLibraryView));
+ document.querySelectorAll('.bottom-nav button').forEach(n=>n.classList.toggle('active',n.dataset.view===currentLibraryView));
  const root=$('books');root.className=view;root.innerHTML='';
  if(!arr.length){root.innerHTML=`<div class="empty">${books.length?'No books match your search or filter.':'<strong>Your bookshelf is empty.</strong><br><br>Scan a barcode or add your first book manually.'}</div>`;return}
  for(const b of arr){
@@ -267,12 +226,7 @@ $('bookForm').addEventListener('submit',e=>{
 });
 $('addBtn').onclick=()=>openForm();$('cancelEdit').onclick=()=>$('editDialog').close();
 $('search').oninput=render;$('sort').onchange=render;
-function openLibraryMenu(){$('libraryDrawer').classList.add('open');$('drawerScrim').classList.add('open')}
-$('menuOpen').addEventListener('click',openLibraryMenu);
-function closeLibraryMenu(){$('libraryDrawer').classList.remove('open');$('drawerScrim').classList.remove('open')}
-$('menuClose').onclick=closeLibraryMenu;$('drawerScrim').onclick=closeLibraryMenu;
-document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>{currentLibraryView=n.dataset.view;closeLibraryMenu();render();window.scrollTo({top:0,behavior:'smooth'})});
-document.querySelectorAll('.bottom-nav button').forEach(n=>n.onclick=()=>{currentLibraryView=n.dataset.view;closeLibraryMenu();render();window.scrollTo({top:0,behavior:'smooth'})});
+document.querySelectorAll('.bottom-nav button').forEach(n=>n.onclick=()=>{currentLibraryView=n.dataset.view;render();window.scrollTo({top:0,behavior:'smooth'})});
 $('clearSearch').onclick=()=>{$('search').value='';render()};
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
 function showBookDetails(b){

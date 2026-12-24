@@ -1,3 +1,4 @@
+
 const $=id=>document.getElementById(id);
 const THEME_KEY='my-book-catalogue-theme-v1';
 function applyTheme(theme){
@@ -19,35 +20,18 @@ $('themeBtn').addEventListener('click',()=>{
 
 const DB='my-book-catalogue-v1';
 const SAFETY_DB=DB+'-safety-copy';
-let books=[],storageProblem=null,loadedFromSafetyCopy=false;
+let books=[],storageProblem=null;
 try{
- // Read both copies independently. Never replace a non-empty copy with an empty one.
- const readArray=(key)=>{
-  const raw=localStorage.getItem(key);
-  if(raw===null)return [];
+ const raw=localStorage.getItem(DB);
+ if(raw===null){
+  books=[];
+ }else{
   const parsed=JSON.parse(raw);
-  if(!Array.isArray(parsed))throw new Error('Unexpected library data format in '+key);
-  return parsed;
- };
- const primary=readArray(DB);
- const safety=readArray(SAFETY_DB);
- // Merge by record ID; where older records have no ID, use title + author.
- const merged=new Map();
- const recordKey=b=>b.id?String(b.id):('legacy:'+String(b.title||'').trim().toLowerCase()+'|'+String(b.author||'').trim().toLowerCase());
- safety.forEach(b=>{if(b&&typeof b==='object')merged.set(recordKey(b),b)});
- primary.forEach(b=>{if(b&&typeof b==='object')merged.set(recordKey(b),b)});
- books=[...merged.values()];
- if(primary.length===0&&safety.length>0){
-  loadedFromSafetyCopy=true;
-  localStorage.setItem(DB,JSON.stringify(books));
- }else if(safety.length>primary.length&&books.length>primary.length){
-  // Keep the recovered records, but preserve the untouched safety copy.
-  loadedFromSafetyCopy=true;
-  localStorage.setItem(DB,JSON.stringify(books));
+  if(!Array.isArray(parsed))throw new Error('Unexpected library data format');
+  books=parsed;
  }
 }catch(e){
  storageProblem=e;
- // Keep the app read-only rather than risk overwriting data that could still be recovered.
  books=[];
 }
 let view='list',stream=null,detector=null,scanActive=false,currentLibraryView='all';
@@ -66,28 +50,7 @@ const save=()=>{
 };
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function coverUrl(isbn){const clean=String(isbn||'').replace(/[^0-9Xx]/g,'');return clean?'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(clean)+'-L.jpg?default=false':''}
-function reloadLibraryIfInitiallyEmpty(){
- if(books.length||storageProblem)return false;
- try{
-  const read=(key)=>{const raw=localStorage.getItem(key);if(!raw)return [];const value=JSON.parse(raw);return Array.isArray(value)?value:[]};
-  const primary=read(DB),safety=read(SAFETY_DB);
-  if(!primary.length&&!safety.length)return false;
-  const merged=new Map();
-  const keyFor=b=>b.id?String(b.id):('legacy:'+String(b.title||'').trim().toLowerCase()+'|'+String(b.author||'').trim().toLowerCase());
-  safety.forEach(b=>{if(b&&typeof b==='object')merged.set(keyFor(b),b)});
-  primary.forEach(b=>{if(b&&typeof b==='object')merged.set(keyFor(b),b)});
-  const recovered=[...merged.values()];
-  if(!recovered.length)return false;
-  books=recovered;
-  // Only write back when the primary copy is empty; never overwrite a populated copy.
-  if(!primary.length)localStorage.setItem(DB,JSON.stringify(books));
-  const notice=$('dataNotice');notice.hidden=false;
-  notice.textContent='Your saved books have been reloaded. Please export a backup while they are visible.';
-  return true;
- }catch(e){console.warn('Library re-read deferred:',e);return false}
-}
 function render(){
- if(!books.length)reloadLibraryIfInitiallyEmpty();
  const q=$('search').value.toLowerCase().trim(),sort=$('sort').value;
  const genreSelect=$('genreFilter'),oldGenre=genreSelect.value;
  const genres=[...new Set(books.map(b=>String(b.genre||'').split(/[,;|]/)[0].trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -123,10 +86,8 @@ function render(){
 if(storageProblem){
  const notice=$('dataNotice');notice.hidden=false;
  notice.textContent='Your saved library could not be read. The app has paused saving to protect your books. Do not clear browser data; use Restore or contact support for help.';
-}else if(loadedFromSafetyCopy){
- const notice=$('dataNotice');notice.hidden=false;
- notice.textContent='Your library was recovered by combining the saved library and its safety copy. Please use Backup now to save an extra copy outside this app.';
 }
+
 function openForm(b={}){
  $('bookForm').reset();$('bookId').value=b.id||'';
  $('formHeading').textContent=b.id?'Edit book':'Add a book';
@@ -164,7 +125,6 @@ function finishLibrarySwipe(endX,endY){
  if(!viewSwipeStart)return;
  const dx=endX-viewSwipeStart.x,dy=endY-viewSwipeStart.y;
  viewSwipeStart=null;viewSwipeLocked=false;
- // Require a clear horizontal gesture; ordinary vertical scrolling is untouched.
  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.35)return;
  const index=libraryViews.indexOf(currentLibraryView);
  const next=Math.max(0,Math.min(libraryViews.length-1,index+(dx<0?1:-1)));
@@ -174,7 +134,6 @@ function finishLibrarySwipe(endX,endY){
   render();window.scrollTo({top:0,behavior:'smooth'});
  }
 }
-// Touch events are more reliable than pointer events for swipe navigation in installed Android PWAs.
 document.addEventListener('touchstart',e=>{
  if(e.touches.length!==1)return;
  const target=e.target;
@@ -186,7 +145,6 @@ document.addEventListener('touchend',e=>{
  finishLibrarySwipe(e.changedTouches[0].clientX,e.changedTouches[0].clientY);
 },{passive:true,capture:true});
 document.addEventListener('touchcancel',()=>{viewSwipeStart=null;viewSwipeLocked=false;},{passive:true,capture:true});
-
 
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
 function showBookDetails(b){
@@ -331,7 +289,6 @@ $('backupBtn').onclick=async()=>{
   const url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='my-book-catalogue-backup.json';a.style.display='none';
   document.body.appendChild(a);a.click();a.remove();
-  // Android Chrome can cancel downloads if the object URL is revoked immediately.
   setTimeout(()=>URL.revokeObjectURL(url),5000);
   $('dataNotice').hidden=false;
   $('dataNotice').textContent='Backup export started. Check your Downloads folder. If Android asks where to save it, choose a safe location.';
@@ -375,9 +332,3 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{
 
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
-
-// Android installed apps can resume before their saved storage snapshot is ready.
-// Re-check only while the in-memory library is empty; never replace loaded books.
-window.addEventListener('pageshow',()=>{if(!books.length){reloadLibraryIfInitiallyEmpty();render();}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!books.length){reloadLibraryIfInitiallyEmpty();render();}});
-window.addEventListener('storage',e=>{if((e.key===DB||e.key===SAFETY_DB)&&!books.length){reloadLibraryIfInitiallyEmpty();render();}});

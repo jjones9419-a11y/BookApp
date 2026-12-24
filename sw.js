@@ -1,15 +1,17 @@
-const CACHE_NAME = 'my-book-catalogue-shell-v2';
+
+const CACHE_NAME = 'my-book-catalogue-shell-v3';
 
 const APP_FILES = [
   './',
   './index.html',
+  './style.css',
+  './app.js',
   './manifest.webmanifest',
   './icon.svg'
 ];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
-
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES))
   );
@@ -34,57 +36,38 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
 
-  if (
-    request.method !== 'GET' ||
-    url.origin !== self.location.origin
-  ) {
-    return;
-  }
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Fetch the latest app page from the network first.
-  if (
+  const isAppAsset =
     request.mode === 'navigate' ||
-    url.pathname.endsWith('/index.html')
-  ) {
+    /\/(index\.html|style\.css|app\.js|manifest\.webmanifest|icon\.svg)$/.test(url.pathname);
+
+  if (isAppAsset) {
     event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-
-            caches.open(CACHE_NAME).then(cache => {
-              cache.put(request, copy);
-            });
-          }
-
-          return response;
-        })
-        .catch(() =>
-          caches.match(request).then(
-            cached => cached || caches.match('./index.html')
-          )
-        )
-    );
-
-    return;
-  }
-
-  // Use cached files where available.
-  event.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached;
-
-      return fetch(request).then(response => {
+      fetch(request).then(response => {
         if (response.ok) {
           const copy = response.clone();
-
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(request, copy);
-          });
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
-
         return response;
-      });
-    })
+      }).catch(() =>
+        caches.match(request).then(cached =>
+          cached || (request.mode === 'navigate'
+            ? caches.match('./index.html')
+            : Response.error())
+        )
+      )
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then(cached => cached || fetch(request).then(response => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+      }
+      return response;
+    }))
   );
 });

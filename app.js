@@ -23,17 +23,12 @@ const SAFETY_DB=DB+'-safety-copy';
 let books=[],storageProblem=null;
 try{
  const raw=localStorage.getItem(DB);
- if(raw===null){
-  books=[];
- }else{
+ if(raw===null){books=[];}else{
   const parsed=JSON.parse(raw);
   if(!Array.isArray(parsed))throw new Error('Unexpected library data format');
   books=parsed;
  }
-}catch(e){
- storageProblem=e;
- books=[];
-}
+}catch(e){storageProblem=e;books=[];}
 let view='list',stream=null,detector=null,scanActive=false,currentLibraryView='all';
 let lastDeletedBook=null,undoTimer=null,longPressTimer=null,longPressTriggered=false,pressedCard=null,swipeStartX=0,swipeStartY=0;
 const save=()=>{
@@ -42,10 +37,9 @@ const save=()=>{
   const previous=localStorage.getItem(DB);
   if(previous){
    const parsedPrevious=JSON.parse(previous);
-   if(Array.isArray(parsedPrevious)&&parsedPrevious.length) localStorage.setItem(SAFETY_DB,previous);
+   if(Array.isArray(parsedPrevious)&&parsedPrevious.length)localStorage.setItem(SAFETY_DB,previous);
   }
-  localStorage.setItem(DB,JSON.stringify(books));
-  render();
+  localStorage.setItem(DB,JSON.stringify(books));render();
  }catch(e){alert('The library could not be saved. Your previous saved copy has been left untouched. Please export a backup and check available device storage.')}
 };
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -106,9 +100,7 @@ $('bookForm').addEventListener('submit',e=>{
  const newStatus=$('readingStatus').value,oldStatus=old.status||'To Read';
  b.format=$('bookFormat').value||'Paperback';
  if(newStatus==='Read'){b.rating=$('bookRating').value?Number($('bookRating').value):null;}else if(oldStatus!=='Read'){b.rating=null;}
- b.status=newStatus;
- b.startedAt=$('startedAt').value;
- b.finishedAt=$('finishedAt').value;
+ b.status=newStatus;b.startedAt=$('startedAt').value;b.finishedAt=$('finishedAt').value;
  const today=new Date().toLocaleDateString('en-CA');
  if(newStatus==='Reading'&&oldStatus!=='Reading'){b.startedAt=today;b.finishedAt='';}
  if(newStatus==='Read'&&oldStatus!=='Read'){if(!b.startedAt)b.startedAt=today;b.finishedAt=today;}
@@ -124,125 +116,81 @@ const libraryViews=['all','To Read','Reading','Read','To Buy'];
 let viewSwipeStart=null,viewSwipeLocked=false;
 function finishLibrarySwipe(endX,endY){
  if(!viewSwipeStart)return;
- const dx=endX-viewSwipeStart.x,dy=endY-viewSwipeStart.y;
- viewSwipeStart=null;viewSwipeLocked=false;
+ const dx=endX-viewSwipeStart.x,dy=endY-viewSwipeStart.y;viewSwipeStart=null;viewSwipeLocked=false;
  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.35)return;
- const index=libraryViews.indexOf(currentLibraryView);
- const next=Math.max(0,Math.min(libraryViews.length-1,index+(dx<0?1:-1)));
- if(next!==index){
-  currentLibraryView=libraryViews[next];
-  $('search').value='';$('genreFilter').value='all';
-  render();window.scrollTo({top:0,behavior:'smooth'});
- }
+ const index=libraryViews.indexOf(currentLibraryView),next=Math.max(0,Math.min(libraryViews.length-1,index+(dx<0?1:-1)));
+ if(next!==index){currentLibraryView=libraryViews[next];$('search').value='';$('genreFilter').value='all';render();window.scrollTo({top:0,behavior:'smooth'});}
 }
 document.addEventListener('touchstart',e=>{
- if(e.touches.length!==1)return;
- const target=e.target;
+ if(e.touches.length!==1)return;const target=e.target;
  if(target.closest('button,a,input,select,textarea,dialog,.bottom-nav,#quickActions')){viewSwipeStart=null;return;}
  viewSwipeStart={x:e.touches[0].clientX,y:e.touches[0].clientY};
 },{passive:true,capture:true});
-document.addEventListener('touchend',e=>{
- if(!viewSwipeStart||!e.changedTouches.length)return;
- finishLibrarySwipe(e.changedTouches[0].clientX,e.changedTouches[0].clientY);
-},{passive:true,capture:true});
+document.addEventListener('touchend',e=>{if(!viewSwipeStart||!e.changedTouches.length)return;finishLibrarySwipe(e.changedTouches[0].clientX,e.changedTouches[0].clientY);},{passive:true,capture:true});
 document.addEventListener('touchcancel',()=>{viewSwipeStart=null;viewSwipeLocked=false;},{passive:true,capture:true});
 
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
 function showBookDetails(b){
- const searchTerms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
- const q=encodeURIComponent(b.isbn||searchTerms);
+ const searchTerms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'',q=encodeURIComponent(b.isbn||searchTerms);
  const priceLinks=(b.status||'To Read')==='To Buy'?`<div class="field"><strong>Find this book online</strong><p class="note">Search these shops for current listings and prices. Prices and postage are checked on the shop websites.</p><div class="toolbar"><a class="filebtn" href="https://www.amazon.co.uk/s?k=${q}" target="_blank" rel="noopener">Amazon</a><a class="filebtn" href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(searchTerms||b.isbn||'')}" target="_blank" rel="noopener">AbeBooks</a><a class="filebtn" href="https://www.worldofbooks.com/en-gb/search?q=${q}" target="_blank" rel="noopener">World of Books</a></div></div>`:'';
  $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p><p><strong>Format:</strong> ${esc(b.format||'Paperback')}</p>${b.status==='Read'&&b.rating?`<p><strong>Your rating:</strong> <span class="rating-stars">${'★'.repeat(Number(b.rating))}${'☆'.repeat(5-Number(b.rating))}</span></p>`:''}${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
- $('detailDialog').showModal();
- $('closeDetail').onclick=()=>$('detailDialog').close();
+ $('detailDialog').showModal();$('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};
  $('deleteBook').onclick=()=>{lastDeletedBook={...b};books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save();showUndoToast()};
 }
 function showUndoToast(){
  const toast=$('undoToast');toast.classList.add('open');$('undoMessage').textContent='Book deleted';
- if(undoTimer)clearTimeout(undoTimer);
- undoTimer=setTimeout(()=>{toast.classList.remove('open');lastDeletedBook=null},8000);
+ if(undoTimer)clearTimeout(undoTimer);undoTimer=setTimeout(()=>{toast.classList.remove('open');lastDeletedBook=null},8000);
 }
-$('undoDelete').onclick=()=>{
- if(!lastDeletedBook)return;
- books.push(lastDeletedBook);lastDeletedBook=null;
- if(undoTimer)clearTimeout(undoTimer);
- $('undoToast').classList.remove('open');save();
-};
+$('undoDelete').onclick=()=>{if(!lastDeletedBook)return;books.push(lastDeletedBook);lastDeletedBook=null;if(undoTimer)clearTimeout(undoTimer);$('undoToast').classList.remove('open');save()};
 function closeQuickActions(){$('quickActions').classList.remove('open');pressedCard=null}
 function showQuickActions(book,x,y){
- pressedCard=book;
- const menu=$('quickActions');
+ pressedCard=book;const menu=$('quickActions');
  menu.style.left=Math.max(8,Math.min(x,window.innerWidth-205))+'px';
- menu.style.top=Math.max(8,Math.min(y,window.innerHeight-165))+'px';
- menu.classList.add('open');
+ menu.style.top=Math.max(8,Math.min(y,window.innerHeight-165))+'px';menu.classList.add('open');
 }
 function quickSetStatus(status){
- if(!pressedCard)return;
- const b=books.find(x=>x.id===pressedCard.id);if(!b){closeQuickActions();return}
- const oldStatus=b.status||'To Read',today=new Date().toLocaleDateString('en-CA');
- b.status=status;
- if(status==='Reading'&&oldStatus!=='Reading'){b.startedAt=today;b.finishedAt='';}
- if(status==='Read'&&oldStatus!=='Read'){if(!b.startedAt)b.startedAt=today;b.finishedAt=today;}
+ if(!pressedCard)return;const b=books.find(x=>x.id===pressedCard.id);if(!b){closeQuickActions();return}
+ const oldStatus=b.status||'To Read',today=new Date().toLocaleDateString('en-CA');b.status=status;
+ if(status==='Reading'&&oldStatus!=='Reading'){b.startedAt=today;b.finishedAt=''}
+ if(status==='Read'&&oldStatus!=='Read'){if(!b.startedAt)b.startedAt=today;b.finishedAt=today}
  closeQuickActions();save();
 }
-$('quickRead').onclick=()=>quickSetStatus('Read');
-$('quickReading').onclick=()=>quickSetStatus('Reading');
+$('quickRead').onclick=()=>quickSetStatus('Read');$('quickReading').onclick=()=>quickSetStatus('Reading');
 $('quickEdit').onclick=()=>{const b=pressedCard;closeQuickActions();if(b)openForm(b)};
 document.addEventListener('click',e=>{if(!$('quickActions').contains(e.target))closeQuickActions()});
 let detailTouchStartY=0,detailTouchStartX=0;
 $('detailContent').addEventListener('touchstart',e=>{if(e.touches.length===1){detailTouchStartY=e.touches[0].clientY;detailTouchStartX=e.touches[0].clientX}},{passive:true});
-$('detailContent').addEventListener('touchend',e=>{
- if(!e.changedTouches.length)return;
- const dy=e.changedTouches[0].clientY-detailTouchStartY,dx=e.changedTouches[0].clientX-detailTouchStartX;
- if(dy>95&&Math.abs(dx)<70&&$('detailContent').scrollTop<=0)$('detailDialog').close();
-},{passive:true});
-$('detailDialog').addEventListener('click',e=>{
- if(e.target===$('detailDialog')) $('detailDialog').close();
-});
+$('detailContent').addEventListener('touchend',e=>{if(!e.changedTouches.length)return;const dy=e.changedTouches[0].clientY-detailTouchStartY,dx=e.changedTouches[0].clientX-detailTouchStartX;if(dy>95&&Math.abs(dx)<70&&$('detailContent').scrollTop<=0)$('detailDialog').close();},{passive:true});
+$('detailDialog').addEventListener('click',e=>{if(e.target===$('detailDialog'))$('detailDialog').close()});
 $('detailDialog').addEventListener('cancel',()=>{$('detailDialog').close()});
 
-$('books').addEventListener('contextmenu',e=>{
- if(e.target.closest('.book'))e.preventDefault();
-});
+$('books').addEventListener('contextmenu',e=>{if(e.target.closest('.book'))e.preventDefault()});
 $('books').addEventListener('pointerdown',e=>{
  const card=e.target.closest('.book');if(!card||e.target.closest('a,button'))return;
- longPressTriggered=false;clearTimeout(longPressTimer);
- const book=books.find(x=>x.id===card.dataset.bookId);if(!book)return;
+ longPressTriggered=false;clearTimeout(longPressTimer);const book=books.find(x=>x.id===card.dataset.bookId);if(!book)return;
  longPressTimer=setTimeout(()=>{longPressTriggered=true;showQuickActions(book,e.clientX,e.clientY)},550);
 });
 ['pointerup','pointercancel','pointerleave'].forEach(type=>$('books').addEventListener(type,()=>clearTimeout(longPressTimer)));
 $('books').addEventListener('click',e=>{
- if(longPressTriggered){longPressTriggered=false;e.preventDefault();return}
- if(e.target.closest('a,button'))return;
- const card=e.target.closest('.book');if(!card)return;
- const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b);
+ if(longPressTriggered){longPressTriggered=false;e.preventDefault();return}if(e.target.closest('a,button'))return;
+ const card=e.target.closest('.book');if(!card)return;const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b);
 });
-$('books').addEventListener('keydown',e=>{
- if(e.key!=='Enter'&&e.key!==' ')return;
- const card=e.target.closest('.book');if(!card)return;
- e.preventDefault();const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b);
-});
+$('books').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const card=e.target.closest('.book');if(!card)return;e.preventDefault();const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b)});
 
 // Google Books metadata first, Open Library metadata second. Cover database is tried by ISBN as a fallback.
 async function lookup(isbn){
  isbn=String(isbn||'').replace(/[^0-9Xx]/g,'').toUpperCase();
  if(!isbn){$('scanStatus').textContent='Enter an ISBN first.';return}
- $('isbnManual').value=isbn;$('scanStatus').textContent='Looking up book details…';
- let found=null;
+ $('isbnManual').value=isbn;$('scanStatus').textContent='Looking up book details…';let found=null;
  try{
   const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+encodeURIComponent(isbn));
-  if(r.ok){const info=(await r.json()).items?.[0]?.volumeInfo;
-   if(info)found={title:info.title||'',author:(info.authors||[]).join(', '),description:info.description||'',genre:(info.categories||[]).join(', '),year:(info.publishedDate||'').slice(0,4),publisher:info.publisher||'',isbn,cover:(info.imageLinks?.thumbnail||info.imageLinks?.smallThumbnail||'').replace('http:','https:')};
-  }
+  if(r.ok){const info=(await r.json()).items?.[0]?.volumeInfo;if(info)found={title:info.title||'',author:(info.authors||[]).join(', '),description:info.description||'',genre:(info.categories||[]).join(', '),year:(info.publishedDate||'').slice(0,4),publisher:info.publisher||'',isbn,cover:(info.imageLinks?.thumbnail||info.imageLinks?.smallThumbnail||'').replace('http:','https:')}}
  }catch(err){console.warn('Google Books lookup failed:',err)}
  if(!found){
   try{
-   const url='https://openlibrary.org/api/books?bibkeys=ISBN:'+encodeURIComponent(isbn)+'&format=json&jscmd=data';
-   const r=await fetch(url);
-   if(r.ok){const item=(await r.json())['ISBN:'+isbn];
-    if(item)found={title:item.title||'',author:(item.authors||[]).map(a=>a.name).filter(Boolean).join(', '),description:typeof item.notes==='string'?item.notes:(item.notes?.value||''),genre:(item.subjects||[]).slice(0,3).map(s=>s.name||s).join(', '),year:(item.publish_date||'').slice(-4),publisher:(item.publishers||[]).map(p=>p.name).filter(Boolean).join(', '),isbn,cover:item.cover?.large||item.cover?.medium||item.cover?.small||''};
-   }
+   const url='https://openlibrary.org/api/books?bibkeys=ISBN:'+encodeURIComponent(isbn)+'&format=json&jscmd=data',r=await fetch(url);
+   if(r.ok){const item=(await r.json())['ISBN:'+isbn];if(item)found={title:item.title||'',author:(item.authors||[]).map(a=>a.name).filter(Boolean).join(', '),description:typeof item.notes==='string'?item.notes:(item.notes?.value||''),genre:(item.subjects||[]).slice(0,3).map(s=>s.name||s).join(', '),year:(item.publish_date||'').slice(-4),publisher:(item.publishers||[]).map(p=>p.name).filter(Boolean).join(', '),isbn,cover:item.cover?.large||item.cover?.medium||item.cover?.small||''}}
   }catch(err){console.warn('Open Library lookup failed:',err)}
  }
  stopScanner();$('scanDialog').close();
@@ -256,10 +204,8 @@ async function startScanner(){
  try{
   const formats=await BarcodeDetector.getSupportedFormats(),supported=formats.filter(f=>['ean_13','ean_8','upc_a','upc_e'].includes(f));
   if(!supported.length)throw Error('No compatible barcode formats');
-  detector=new BarcodeDetector({formats:supported});
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-  $('scanner').srcObject=stream;await $('scanner').play();scanActive=true;
-  $('scanStatus').textContent='Point the camera at the barcode on the back of the book.';scanFrame();
+  detector=new BarcodeDetector({formats:supported});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  $('scanner').srcObject=stream;await $('scanner').play();scanActive=true;$('scanStatus').textContent='Point the camera at the barcode on the back of the book.';scanFrame();
  }catch(e){$('scanStatus').textContent='Camera unavailable. Check camera permission and make sure this app is opened from HTTPS. You can enter the ISBN below.'}
 }
 async function scanFrame(){
@@ -270,83 +216,47 @@ async function scanFrame(){
 function stopTracksOnly(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 function stopScanner(){scanActive=false;stopTracksOnly();$('scanner').srcObject=null}
 $('scanBtn').onclick=startScanner;$('closeScan').onclick=()=>{stopScanner();$('scanDialog').close()};
-$('lookupManual').onclick=()=>lookup($('isbnManual').value);
-$('scanDialog').addEventListener('close',stopScanner);
+$('lookupManual').onclick=()=>lookup($('isbnManual').value);$('scanDialog').addEventListener('close',stopScanner);
 $('isbnManual').addEventListener('keydown',e=>{if(e.key==='Enter')lookup(e.target.value)});
 
-
 $('backupBtn').onclick=async()=>{
-  if(storageProblem){
-    alert('Your library could not be read safely. Backup is paused to protect your data.');
-    return;
-  }
-
-  if(!books.length){
-    alert('There are no books currently loaded to back up. Your saved data has not been changed.');
-    return;
-  }
-
-  const payload=JSON.stringify(books,null,2);
-  const fileName='my-book-catalogue-backup.json';
-
-  // Try Android's normal file-sharing option first.
-  try{
-    if(navigator.share && navigator.canShare){
-      const file=new File([payload],fileName,{type:'application/json'});
-      if(navigator.canShare({files:[file]})){
-        await navigator.share({
-          files:[file],
-          title:'My book catalogue backup',
-          text:'Backup of my book catalogue'
-        });
-        return;
-      }
-    }
-  }catch(e){
-    if(e.name==='AbortError') return;
-    console.warn('Sharing was unavailable; trying download instead.',e);
-  }
-
-  // If sharing is unavailable, try a direct file download.
-  try{
-    const blob=new Blob([payload],{type:'application/json'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-
-    a.href=url;
-    a.download=fileName;
-    a.style.display='none';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-
-    setTimeout(()=>URL.revokeObjectURL(url),10000);
-
-    $('dataNotice').hidden=false;
-    $('dataNotice').textContent='Your backup export has been started. Check your phone Downloads folder for my-book-catalogue-backup.json.';
-  }catch(e){
-    alert('Backup could not be started. Your books have not been changed. Please try again in Chrome.');
-  }
+ if(storageProblem){alert('Your library could not be read safely. Backup is paused to protect your data.');return}
+ if(!books.length){alert('There are no books currently loaded to back up. Your saved data has not been changed.');return}
+ const payload=JSON.stringify(books,null,2),fileName='my-book-catalogue-backup.json';
+ try{
+  if(navigator.share&&navigator.canShare){const file=new File([payload],fileName,{type:'application/json'});if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'My book catalogue backup',text:'Backup of my book catalogue'});return}}
+ }catch(e){if(e.name==='AbortError')return;console.warn('Sharing was unavailable; trying download instead.',e)}
+ try{
+  const blob=new Blob([payload],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=fileName;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  $('dataNotice').hidden=false;$('dataNotice').textContent='Your backup export has been started. Check your phone Downloads folder for my-book-catalogue-backup.json.';
+ }catch(e){alert('Backup could not be started. Your books have not been changed. Please try again in Chrome.')}
 };
-
 $('restoreFile').onchange=async()=>{
- try{const f=$('restoreFile').files[0];if(!f)return;const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();
+ try{
+  const f=$('restoreFile').files[0];if(!f)return;const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();
   const map=new Map(books.map(b=>[b.id,b]));data.forEach(b=>{if(b.title){const id=b.id||crypto.randomUUID();map.set(id,{...b,id,status:b.status||'To Read',startedAt:b.startedAt||'',finishedAt:b.finishedAt||''})}});
   books=[...map.values()];save();alert('Backup restored.');
  }catch(e){alert('That backup file could not be read.')}
  $('restoreFile').value='';
 };
 
-// Keep open dialogues within the visible screen when the Android keyboard appears.
+// Keep dialogs within the visible screen when the Android keyboard appears.
+// The form heading and action bar remain fixed; only the fields area scrolls.
 function fitDialogToVisibleScreen(){
- const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
+ const viewport=window.visualViewport;
+ const h=viewport?viewport.height:window.innerHeight;
+ const offset=viewport?viewport.offsetTop:0;
  document.documentElement.style.setProperty('--vvh',h+'px');
  const openDialog=document.querySelector('dialog[open]');
- if(openDialog){
-  openDialog.style.maxHeight=Math.max(180,h-16)+'px';
-  const modal=openDialog.querySelector('.modal');
-  if(modal)modal.style.maxHeight=Math.max(160,h-16)+'px';
- }
+ if(!openDialog)return;
+ openDialog.style.maxHeight=Math.max(180,h-12)+'px';
+ openDialog.style.top=Math.max(6,offset+6)+'px';
+ openDialog.style.left='50%';
+ openDialog.style.transform='translateX(-50%)';
+ openDialog.style.margin='0';
+ const modal=openDialog.querySelector('.modal');
+ if(modal)modal.style.maxHeight=Math.max(160,h-12)+'px';
 }
 if(window.visualViewport){
  window.visualViewport.addEventListener('resize',fitDialogToVisibleScreen);
@@ -356,12 +266,18 @@ window.addEventListener('resize',fitDialogToVisibleScreen);
 document.addEventListener('focusin',e=>{
  if(e.target.matches('input,textarea,select')){
   fitDialogToVisibleScreen();
-  setTimeout(()=>e.target.scrollIntoView({block:'nearest',behavior:'smooth'}),180);
+  setTimeout(()=>{
+   const field=e.target,body=field.closest('.modal-body');
+   if(!body){field.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+   const fieldRect=field.getBoundingClientRect(),bodyRect=body.getBoundingClientRect();
+   if(fieldRect.bottom>bodyRect.bottom)body.scrollBy({top:fieldRect.bottom-bodyRect.bottom+18,behavior:'smooth'});
+   else if(fieldRect.top<bodyRect.top)body.scrollBy({top:fieldRect.top-bodyRect.top-18,behavior:'smooth'});
+  },220);
  }
 });
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{
- d.style.maxHeight='';const m=d.querySelector('.modal');if(m)m.style.maxHeight='';
+ d.style.maxHeight='';d.style.top='';d.style.left='';d.style.transform='';d.style.margin='';
+ const m=d.querySelector('.modal');if(m)m.style.maxHeight='';
 }));
-
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();

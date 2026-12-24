@@ -66,7 +66,28 @@ const save=()=>{
 };
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function coverUrl(isbn){const clean=String(isbn||'').replace(/[^0-9Xx]/g,'');return clean?'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(clean)+'-L.jpg?default=false':''}
+function reloadLibraryIfInitiallyEmpty(){
+ if(books.length||storageProblem)return false;
+ try{
+  const read=(key)=>{const raw=localStorage.getItem(key);if(!raw)return [];const value=JSON.parse(raw);return Array.isArray(value)?value:[]};
+  const primary=read(DB),safety=read(SAFETY_DB);
+  if(!primary.length&&!safety.length)return false;
+  const merged=new Map();
+  const keyFor=b=>b.id?String(b.id):('legacy:'+String(b.title||'').trim().toLowerCase()+'|'+String(b.author||'').trim().toLowerCase());
+  safety.forEach(b=>{if(b&&typeof b==='object')merged.set(keyFor(b),b)});
+  primary.forEach(b=>{if(b&&typeof b==='object')merged.set(keyFor(b),b)});
+  const recovered=[...merged.values()];
+  if(!recovered.length)return false;
+  books=recovered;
+  // Only write back when the primary copy is empty; never overwrite a populated copy.
+  if(!primary.length)localStorage.setItem(DB,JSON.stringify(books));
+  const notice=$('dataNotice');notice.hidden=false;
+  notice.textContent='Your saved books have been reloaded. Please export a backup while they are visible.';
+  return true;
+ }catch(e){console.warn('Library re-read deferred:',e);return false}
+}
 function render(){
+ if(!books.length)reloadLibraryIfInitiallyEmpty();
  const q=$('search').value.toLowerCase().trim(),sort=$('sort').value;
  const genreSelect=$('genreFilter'),oldGenre=genreSelect.value;
  const genres=[...new Set(books.map(b=>String(b.genre||'').split(/[,;|]/)[0].trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -354,3 +375,9 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{
 
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
+
+// Android installed apps can resume before their saved storage snapshot is ready.
+// Re-check only while the in-memory library is empty; never replace loaded books.
+window.addEventListener('pageshow',()=>{if(!books.length){reloadLibraryIfInitiallyEmpty();render();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!books.length){reloadLibraryIfInitiallyEmpty();render();}});
+window.addEventListener('storage',e=>{if((e.key===DB||e.key===SAFETY_DB)&&!books.length){reloadLibraryIfInitiallyEmpty();render();}});

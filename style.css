@@ -161,3 +161,64 @@ main{touch-action:pan-y;overscroll-behavior-x:contain}
  #books.list .book .info{padding-right:94px}
  #books.list .card-rating{right:10px;font-size:14px}
 }
+
+
+/* Version 19: complete dark-mode coverage */
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ background:#1b1e1b;
+ --ink:#eee9df;--muted:#b3ac9f;--paper:#1b1e1b;--surface:#282d29;
+ --line:#454c45;--accent:#d79572;--accent-soft:#49372f;--olive:#b0c0a8;
+ --shadow:0 10px 28px rgba(0,0,0,.38)
+}
+:root[data-theme="dark"] html,
+:root[data-theme="dark"] body{background:#1b1e1b!important;color:var(--ink)!important}
+:root[data-theme="dark"] body{background:linear-gradient(180deg,#222622 0%,#191c19 100%)!important}
+:root[data-theme="dark"] header,
+:root[data-theme="dark"] .workspace,
+:root[data-theme="dark"] .count-box,
+:root[data-theme="dark"] .book,
+:root[data-theme="dark"] .empty,
+:root[data-theme="dark"] dialog,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] #quickActions,
+:root[data-theme="dark"] #quickActions button,
+:root[data-theme="dark"] .bottom-nav{
+ background:#282d29!important;color:var(--ink)!important;border-color:#454c45!important
+}
+:root[data-theme="dark"] button,
+:root[data-theme="dark"] .filebtn,
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea{
+ background:#303630!important;color:#eee9df!important;border-color:#50584f!important
+}
+:root[data-theme="dark"] button.secondary,
+:root[data-theme="dark"] .filebtn{background:#343a33!important;color:#eee9df!important}
+:root[data-theme="dark"] button.ghost{background:transparent!important;color:#c0b8aa!important}
+:root[data-theme="dark"] #scanBtn{background:#a9684c!important;color:#fff8f0!important}
+:root[data-theme="dark"] .bottom-nav button{background:transparent!important;color:#b3ac9f!important}
+:root[data-theme="dark"] .bottom-nav button.active{background:#49372f!important;color:#f2c4a8!important}
+:root[data-theme="dark"] .status-pill{background:#394139!important;color:#dce5d7!important}
+:root[data-theme="dark"] .status-pill.read{background:#34483a!important;color:#cce2ce!important}
+:root[data-theme="dark"] .status-pill.reading{background:#4b3b30!important;color:#f0c9a7!important}
+:root[data-theme="dark"] .status-pill.tobuy{background:#40384d!important;color:#ddd0f1!important}
+:root[data-theme="dark"] .format-pill{background:#3b4039!important;color:#d9d2c5!important}
+:root[data-theme="dark"] .book-shop-links a{background:#353b34!important;color:#f0dfcf!important;border-color:#555e53!important}
+:root[data-theme="dark"] .cover{background:#343a34!important;color:#c2b9a9!important}
+:root[data-theme="dark"] .field label,
+:root[data-theme="dark"] .note,
+:root[data-theme="dark"] .status,
+:root[data-theme="dark"] .author,
+:root[data-theme="dark"] .genre,
+:root[data-theme="dark"] footer,
+:root[data-theme="dark"] .filters{color:#b3ac9f!important}
+:root[data-theme="dark"] .modal-actions{border-color:#454c45!important}
+:root[data-theme="dark"] .rating-stars{color:#e3ad82!important}
+:root[data-theme="dark"] #undoToast{background:#111512!important;color:#f2eee5!important}
+:root[data-theme="dark"] #undoToast button{background:#49372f!important;color:#f2c4a8!important}
+:root[data-theme="dark"] .test-banner{display:none!important}
+:root[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.72)}
+:root[data-theme="dark"] ::placeholder{color:#999487!important;opacity:1}
+:root[data-theme="dark"] option{background:#303630;color:#eee9df}
+:root[data-theme="dark"] #dataNotice{background:#40382c!important;color:#f0dfbf!important;border-color:#685a43!important}

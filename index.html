@@ -93,6 +93,16 @@ footer{text-align:center;color:#91897d;font-size:11px;padding:18px}
 .nav-count{margin-left:auto;font-size:11px;color:#938a7d;font-weight:600}
 .drawer-note{margin-top:auto;padding:15px 8px 4px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.5}
 
+
+.book-shop-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.book-shop-links a{display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;border:1px solid #e5ddd1;border-radius:7px;background:#f5f0e8;color:#655244;text-decoration:none;font:650 10px/1.2 system-ui;white-space:nowrap}
+.book-shop-links a:active{background:#eee4d8}
+.bottom-nav{position:fixed;z-index:15;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:#fffdf8f2;border-top:1px solid var(--line);backdrop-filter:blur(12px)}
+.bottom-nav button{border:0;background:transparent;border-radius:9px;padding:6px 2px;color:#817c72;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 9px/1.2 system-ui;min-width:0}
+.bottom-nav button .bottom-icon{font-size:16px;line-height:1.2}
+.bottom-nav button.active{background:#f2e8df;color:#8d5038}
+body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+@media(min-width:760px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 32px));border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}}
 </style>
 </head>
 <body>
@@ -107,6 +117,13 @@ footer{text-align:center;color:#91897d;font-size:11px;padding:18px}
  <button class="nav-item" data-view="Read"><span class="nav-icon">✓</span>Read<span class="nav-count" id="nav-read">0</span></button>
  <button class="nav-item" data-view="To Buy"><span class="nav-icon">＋</span>To Buy<span class="nav-count" id="nav-tobuy">0</span></button>
  <div class="drawer-note">Your personal book collection</div>
+</nav>
+<nav class="bottom-nav" aria-label="Quick library navigation">
+ <button class="active" data-view="all" aria-label="Home"><span class="bottom-icon">⌂</span><span>Home</span></button>
+ <button data-view="To Read" aria-label="To Read"><span class="bottom-icon">○</span><span>To Read</span></button>
+ <button data-view="Reading" aria-label="Reading"><span class="bottom-icon">◷</span><span>Reading</span></button>
+ <button data-view="Read" aria-label="Read"><span class="bottom-icon">✓</span><span>Read</span></button>
+ <button data-view="To Buy" aria-label="To Buy"><span class="bottom-icon">＋</span><span>To Buy</span></button>
 </nav>
 <main>
 <section class="workspace">
@@ -201,14 +218,18 @@ function render(){
  $('nav-reading').textContent=books.filter(b=>b.status==='Reading').length;
  $('nav-read').textContent=books.filter(b=>b.status==='Read').length;
  $('nav-tobuy').textContent=books.filter(b=>b.status==='To Buy').length;
- document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===currentLibraryView));
+ document.querySelectorAll('.nav-item,.bottom-nav button').forEach(n=>n.classList.toggle('active',n.dataset.view===currentLibraryView));
  const root=$('books');root.className=view;root.innerHTML='';
  if(!arr.length){root.innerHTML=`<div class="empty">${books.length?'No books match your search or filter.':'<strong>Your bookshelf is empty.</strong><br><br>Scan a barcode or add your first book manually.'}</div>`;return}
  for(const b of arr){
   const card=document.createElement('article');card.className='book';card.dataset.bookId=b.id;card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Open details for '+(b.title||'book'));
   const image=b.cover||coverUrl(b.isbn);
   const cover=image?`<img src="${esc(image)}" alt="Cover of ${esc(b.title)}" loading="lazy">`:`<div class="placeholder">${esc(b.title)}</div>`;
-  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':(b.status||'To Read')==='To Buy'?'tobuy':''}">${esc(b.status||'To Read')}</span>${b.genre?`<div class="genre">${esc(b.genre)}</div>`:''}</div>`;
+  const isToBuy=(b.status||'To Read')==='To Buy';
+  const terms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
+  const search=encodeURIComponent(b.isbn||terms);
+  const shops=isToBuy?`<div class="book-shop-links"><a href="https://www.amazon.co.uk/s?k=${search}" target="_blank" rel="noopener">Amazon</a><a href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(terms)}" target="_blank" rel="noopener">AbeBooks</a><a href="https://www.worldofbooks.com/en-gb/search?q=${search}" target="_blank" rel="noopener">World of Books</a></div>`:'';
+  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}</div>`;
   const img=card.querySelector('img');
   if(img)img.onerror=()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:b.title||'Cover unavailable'}))};
   root.append(card);
@@ -251,6 +272,7 @@ $('menuOpen').addEventListener('click',openLibraryMenu);
 function closeLibraryMenu(){$('libraryDrawer').classList.remove('open');$('drawerScrim').classList.remove('open')}
 $('menuClose').onclick=closeLibraryMenu;$('drawerScrim').onclick=closeLibraryMenu;
 document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>{currentLibraryView=n.dataset.view;closeLibraryMenu();render();window.scrollTo({top:0,behavior:'smooth'})});
+document.querySelectorAll('.bottom-nav button').forEach(n=>n.onclick=()=>{currentLibraryView=n.dataset.view;closeLibraryMenu();render();window.scrollTo({top:0,behavior:'smooth'})});
 $('clearSearch').onclick=()=>{$('search').value='';render()};
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
 function showBookDetails(b){
@@ -269,6 +291,7 @@ $('detailDialog').addEventListener('click',e=>{
 $('detailDialog').addEventListener('cancel',()=>{$('detailDialog').close()});
 
 $('books').addEventListener('click',e=>{
+ if(e.target.closest('a,button'))return;
  const card=e.target.closest('.book');if(!card)return;
  const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b);
 });

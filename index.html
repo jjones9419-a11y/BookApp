@@ -88,6 +88,22 @@ footer{text-align:center;color:#91897d;font-size:11px;padding:18px}
 .bottom-nav button.active{background:#f2e8df;color:#8d5038}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 @media(min-width:760px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 32px));border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}}
+
+/* Version 15 interaction improvements */
+#books.grid{grid-auto-rows:1fr;align-items:stretch}
+#books.grid .book{display:flex;flex-direction:column;height:100%}
+#books.grid .book .cover{flex:0 0 232px}
+#books.grid .book .info{display:flex;flex-direction:column;align-items:flex-start;flex:1}
+#books.grid .book .genre{margin-top:auto;padding-top:8px}
+.rating-stars{color:#a65f43;letter-spacing:1px;font-size:13px;margin-top:7px}
+#quickActions{position:fixed;z-index:60;display:none;min-width:190px;padding:8px;background:#fffdf8;border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 36px #34291f35}
+#quickActions.open{display:grid;gap:5px}
+#quickActions button{width:100%;text-align:left;padding:10px 12px;background:#fffdf8}
+#undoToast{position:fixed;z-index:70;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:#292923;color:#fffdf8;border-radius:12px;box-shadow:0 8px 25px #29292335;font-size:13px}
+#undoToast.open{display:flex}
+#undoToast button{background:#f5e9e1;color:#75452f;border:0;padding:8px 12px}
+@media(max-width:520px){#books.grid .book .cover{flex-basis:190px}}
+@media(max-width:360px){#books.grid .book .cover{flex-basis:160px}}
 </style>
 </head>
 <body>
@@ -111,6 +127,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 <div class="filters">
 <span id="shown">Your collection</span>
 <div class="filter-controls">
+<select id="genreFilter" aria-label="Filter by genre"><option value="all">All genres</option></select>
 <select id="sort" aria-label="Sort books"><option value="title">Title A–Z</option><option value="author">Author A–Z</option><option value="newest">Recently added</option></select>
 </div>
 </div>
@@ -121,6 +138,12 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 <footer>Saved on this device. Export a backup regularly to keep a copy safe.</footer>
 </main>
 
+<div id="quickActions" role="menu" aria-label="Book quick actions">
+ <button type="button" id="quickRead">✓ Mark as Read</button>
+ <button type="button" id="quickReading">◷ Mark as Reading</button>
+ <button type="button" id="quickEdit">✎ Edit</button>
+</div>
+<div id="undoToast" role="status"><span id="undoMessage">Book deleted</span><button type="button" id="undoDelete">Undo</button></div>
 <dialog id="editDialog"><form id="bookForm" class="modal">
 <h2 id="formHeading">Add a book</h2><input type="hidden" id="bookId">
 <div class="field"><label for="title">Title *</label><input id="title" required maxlength="180"></div>
@@ -130,6 +153,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 <div class="formgrid"><div class="field"><label for="publisher">Publisher</label><input id="publisher"></div><div class="field"><label for="isbn">ISBN</label><input id="isbn" inputmode="numeric"></div></div>
 <div class="field"><label for="bookFormat">Format</label><select id="bookFormat"><option value="Paperback">Paperback</option><option value="Hardback">Hardback</option><option value="Kindle / eBook">Kindle / eBook</option></select></div>
 <div class="field"><label for="readingStatus">Reading status</label><select id="readingStatus"><option value="To Read">To Read</option><option value="Reading">Reading</option><option value="Read">Read</option><option value="To Buy">To Buy</option></select></div>
+<div class="field" id="ratingField" hidden><label for="bookRating">Your rating (only for books you've read)</label><select id="bookRating"><option value="">Not rated</option><option value="1">★☆☆☆☆</option><option value="2">★★☆☆☆</option><option value="3">★★★☆☆</option><option value="4">★★★★☆</option><option value="5">★★★★★</option></select></div>
 <div class="formgrid"><div class="field"><label for="startedAt">Date started</label><input id="startedAt" type="date"></div><div class="field"><label for="finishedAt">Date finished</label><input id="finishedAt" type="date"></div></div>
 <p class="note">Dates are filled in automatically when you change a book to Reading or Read. You can adjust them here.</p>
 <div class="field"><label for="notes">My notes</label><textarea id="notes" rows="2"></textarea></div>
@@ -165,6 +189,7 @@ try{
  }
 }catch(e){storageProblem=e;books=[]}
 let view='grid',stream=null,detector=null,scanActive=false,currentLibraryView='all';
+let lastDeletedBook=null,undoTimer=null,longPressTimer=null,longPressTriggered=false,pressedCard=null,swipeStartX=0,swipeStartY=0;
 const save=()=>{
  if(storageProblem){alert('Your saved library could not be read safely. Saving is paused to protect your data. Please export or recover a backup before making changes.');return}
  try{
@@ -181,10 +206,16 @@ const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function coverUrl(isbn){const clean=String(isbn||'').replace(/[^0-9Xx]/g,'');return clean?'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(clean)+'-L.jpg?default=false':''}
 function render(){
  const q=$('search').value.toLowerCase().trim(),sort=$('sort').value;
+ const genreSelect=$('genreFilter'),oldGenre=genreSelect.value;
+ const genres=[...new Set(books.map(b=>String(b.genre||'').split(/[,;|]/)[0].trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ genreSelect.innerHTML='<option value="all">All genres</option>'+genres.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
+ genreSelect.value=genres.includes(oldGenre)?oldGenre:'all';
  let arr=books.filter(b=>{
   const matchesSearch=[b.title,b.author,b.isbn,b.genre,b.description].join(' ').toLowerCase().includes(q);
   const matchesView=currentLibraryView==='all'||(b.status||'To Read')===currentLibraryView;
-  return matchesSearch&&matchesView;
+  const firstGenre=String(b.genre||'').split(/[,;|]/)[0].trim();
+  const matchesGenre=genreSelect.value==='all'||firstGenre===genreSelect.value;
+  return matchesSearch&&matchesView&&matchesGenre;
  });
  arr.sort((a,b)=>sort==='author'?(a.author||'').localeCompare(b.author||''):sort==='newest'?(b.added||0)-(a.added||0):(a.title||'').localeCompare(b.title||''));
  $('count').textContent=books.length;
@@ -200,7 +231,7 @@ function render(){
   const terms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
   const search=encodeURIComponent(b.isbn||terms);
   const shops=isToBuy?`<div class="book-shop-links"><a href="https://www.amazon.co.uk/s?k=${search}" target="_blank" rel="noopener">Amazon</a><a href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(terms)}" target="_blank" rel="noopener">AbeBooks</a><a href="https://www.worldofbooks.com/en-gb/search?q=${search}" target="_blank" rel="noopener">World of Books</a></div>`:'';
-  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span><span class="status-pill" style="margin-left:5px;background:#f0eee7;color:#68614f">${esc(b.format||'Paperback')}</span>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}</div>`;
+  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span><span class="status-pill" style="margin-left:5px;background:#f0eee7;color:#68614f">${esc(b.format||'Paperback')}</span>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}${b.status==='Read'&&b.rating?`<div class="rating-stars" aria-label="${b.rating} out of 5 stars">${'★'.repeat(Number(b.rating))}${'☆'.repeat(5-Number(b.rating))}</div>`:''}</div>`;
   const img=card.querySelector('img');
   if(img)img.onerror=()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:b.title||'Cover unavailable'}))};
   root.append(card);
@@ -218,6 +249,7 @@ function openForm(b={}){
  $('formHeading').textContent=b.id?'Edit book':'Add a book';
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])$(k).value=b[k]||'';
  $('bookFormat').value=b.format||'Paperback';
+ $('bookRating').value=b.rating||'';$('ratingField').hidden=$('readingStatus').value!=='Read';
  $('readingStatus').value=b.status||'To Read';
  $('startedAt').value=b.startedAt||'';$('finishedAt').value=b.finishedAt||'';
  $('editDialog').showModal();$('title').focus();
@@ -228,6 +260,7 @@ $('bookForm').addEventListener('submit',e=>{
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])b[k]=$(k).value.trim();
  const newStatus=$('readingStatus').value,oldStatus=old.status||'To Read';
  b.format=$('bookFormat').value||'Paperback';
+ if(newStatus==='Read'){b.rating=$('bookRating').value?Number($('bookRating').value):null;}else if(oldStatus!=='Read'){b.rating=null;}
  b.status=newStatus;
  b.startedAt=$('startedAt').value;
  b.finishedAt=$('finishedAt').value;
@@ -239,26 +272,84 @@ $('bookForm').addEventListener('submit',e=>{
  books=books.filter(x=>x.id!==b.id);books.push(b);$('editDialog').close();save();
 });
 $('addBtn').onclick=()=>openForm();$('cancelEdit').onclick=()=>$('editDialog').close();
-$('search').oninput=render;$('sort').onchange=render;
+$('readingStatus').addEventListener('change',()=>{$('ratingField').hidden=$('readingStatus').value!=='Read'});
+$('search').oninput=render;$('sort').onchange=render;$('genreFilter').onchange=render;
 document.querySelectorAll('.bottom-nav button').forEach(n=>n.onclick=()=>{currentLibraryView=n.dataset.view;render();window.scrollTo({top:0,behavior:'smooth'})});
+const libraryViews=['all','To Read','Reading','Read','To Buy'];
+$('books').addEventListener('touchstart',e=>{if(e.touches.length===1){swipeStartX=e.touches[0].clientX;swipeStartY=e.touches[0].clientY}},{passive:true});
+$('books').addEventListener('touchend',e=>{
+ if(e.changedTouches.length!==1)return;
+ const dx=e.changedTouches[0].clientX-swipeStartX,dy=e.changedTouches[0].clientY-swipeStartY;
+ if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.35)return;
+ const index=libraryViews.indexOf(currentLibraryView),next=Math.max(0,Math.min(libraryViews.length-1,index+(dx<0?1:-1)));
+ if(next!==index){currentLibraryView=libraryViews[next];$('search').value='';$('genreFilter').value='all';render();window.scrollTo({top:0,behavior:'smooth'});}
+},{passive:true});
+
 $('clearSearch').onclick=()=>{$('search').value='';render()};
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
 function showBookDetails(b){
  const searchTerms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
  const q=encodeURIComponent(b.isbn||searchTerms);
  const priceLinks=(b.status||'To Read')==='To Buy'?`<div class="field"><strong>Find this book online</strong><p class="note">Search these shops for current listings and prices. Prices and postage are checked on the shop websites.</p><div class="toolbar"><a class="filebtn" href="https://www.amazon.co.uk/s?k=${q}" target="_blank" rel="noopener">Amazon</a><a class="filebtn" href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(searchTerms||b.isbn||'')}" target="_blank" rel="noopener">AbeBooks</a><a class="filebtn" href="https://www.worldofbooks.com/en-gb/search?q=${q}" target="_blank" rel="noopener">World of Books</a></div></div>`:'';
- $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p><p><strong>Format:</strong> ${esc(b.format||'Paperback')}</p>${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
+ $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p><p><strong>Format:</strong> ${esc(b.format||'Paperback')}</p>${b.status==='Read'&&b.rating?`<p><strong>Your rating:</strong> <span class="rating-stars">${'★'.repeat(Number(b.rating))}${'☆'.repeat(5-Number(b.rating))}</span></p>`:''}${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
  $('detailDialog').showModal();
  $('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};
- $('deleteBook').onclick=()=>{if(confirm('Delete this book from your catalogue?')){books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save()}};
+ $('deleteBook').onclick=()=>{lastDeletedBook={...b};books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save();showUndoToast()};
 }
+function showUndoToast(){
+ const toast=$('undoToast');toast.classList.add('open');$('undoMessage').textContent='Book deleted';
+ if(undoTimer)clearTimeout(undoTimer);
+ undoTimer=setTimeout(()=>{toast.classList.remove('open');lastDeletedBook=null},8000);
+}
+$('undoDelete').onclick=()=>{
+ if(!lastDeletedBook)return;
+ books.push(lastDeletedBook);lastDeletedBook=null;
+ if(undoTimer)clearTimeout(undoTimer);
+ $('undoToast').classList.remove('open');save();
+};
+function closeQuickActions(){$('quickActions').classList.remove('open');pressedCard=null}
+function showQuickActions(book,x,y){
+ pressedCard=book;
+ const menu=$('quickActions');
+ menu.style.left=Math.max(8,Math.min(x,window.innerWidth-205))+'px';
+ menu.style.top=Math.max(8,Math.min(y,window.innerHeight-165))+'px';
+ menu.classList.add('open');
+}
+function quickSetStatus(status){
+ if(!pressedCard)return;
+ const b=books.find(x=>x.id===pressedCard.id);if(!b){closeQuickActions();return}
+ const oldStatus=b.status||'To Read',today=new Date().toLocaleDateString('en-CA');
+ b.status=status;
+ if(status==='Reading'&&oldStatus!=='Reading'){b.startedAt=today;b.finishedAt='';}
+ if(status==='Read'&&oldStatus!=='Read'){if(!b.startedAt)b.startedAt=today;b.finishedAt=today;}
+ closeQuickActions();save();
+}
+$('quickRead').onclick=()=>quickSetStatus('Read');
+$('quickReading').onclick=()=>quickSetStatus('Reading');
+$('quickEdit').onclick=()=>{const b=pressedCard;closeQuickActions();if(b)openForm(b)};
+document.addEventListener('click',e=>{if(!$('quickActions').contains(e.target))closeQuickActions()});
+let detailTouchStartY=0,detailTouchStartX=0;
+$('detailContent').addEventListener('touchstart',e=>{if(e.touches.length===1){detailTouchStartY=e.touches[0].clientY;detailTouchStartX=e.touches[0].clientX}},{passive:true});
+$('detailContent').addEventListener('touchend',e=>{
+ if(!e.changedTouches.length)return;
+ const dy=e.changedTouches[0].clientY-detailTouchStartY,dx=e.changedTouches[0].clientX-detailTouchStartX;
+ if(dy>95&&Math.abs(dx)<70&&$('detailContent').scrollTop<=0)$('detailDialog').close();
+},{passive:true});
 $('detailDialog').addEventListener('click',e=>{
  if(e.target===$('detailDialog')) $('detailDialog').close();
 });
 $('detailDialog').addEventListener('cancel',()=>{$('detailDialog').close()});
 
+$('books').addEventListener('pointerdown',e=>{
+ const card=e.target.closest('.book');if(!card||e.target.closest('a,button'))return;
+ longPressTriggered=false;clearTimeout(longPressTimer);
+ const book=books.find(x=>x.id===card.dataset.bookId);if(!book)return;
+ longPressTimer=setTimeout(()=>{longPressTriggered=true;showQuickActions(book,e.clientX,e.clientY)},550);
+});
+['pointerup','pointercancel','pointerleave'].forEach(type=>$('books').addEventListener(type,()=>clearTimeout(longPressTimer)));
 $('books').addEventListener('click',e=>{
+ if(longPressTriggered){longPressTriggered=false;e.preventDefault();return}
  if(e.target.closest('a,button'))return;
  const card=e.target.closest('.book');if(!card)return;
  const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b);

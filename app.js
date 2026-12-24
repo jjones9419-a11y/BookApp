@@ -93,8 +93,9 @@ function openForm(b={}){
  $('formHeading').textContent=b.id?'Edit book':'Add a book';
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])$(k).value=b[k]||'';
  $('bookFormat').value=b.format||'Paperback';
- $('bookRating').value=b.rating||'';$('ratingField').hidden=$('readingStatus').value!=='Read';
  $('readingStatus').value=b.status||'To Read';
+ $('bookRating').value=b.rating||'';
+ $('ratingField').hidden=$('readingStatus').value!=='Read';
  $('startedAt').value=b.startedAt||'';$('finishedAt').value=b.finishedAt||'';
  $('editDialog').showModal();$('title').focus();
 }

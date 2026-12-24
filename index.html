@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f5ef">
+<title>Library</title>\n<!-- Version 17: safer library recovery, Android touch-swipe navigation, reliable backup export -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+<header><div class="head"><div class="head-left"><h1>Library</h1></div><div class="count-box"><span id="count" aria-live="polite">0</span><div class="count-caption">Books</div></div></div></header>
+<nav class="bottom-nav" aria-label="Quick library navigation">
+ <button class="active" data-view="all" aria-label="Home"><span class="bottom-icon">⌂</span><span>Home</span></button>
+ <button data-view="To Read" aria-label="To Read"><span class="bottom-icon">○</span><span>To Read</span></button>
+ <button data-view="Reading" aria-label="Reading"><span class="bottom-icon">◷</span><span>Reading</span></button>
+ <button data-view="Read" aria-label="Read"><span class="bottom-icon">✓</span><span>Read</span></button>
+ <button data-view="To Buy" aria-label="To Buy"><span class="bottom-icon">＋</span><span>To Buy</span></button>
+</nav>
+<main>
+<section class="workspace">
+<div class="toolbar">
+<button id="scanBtn">▦ Scan barcode</button><button id="addBtn" class="secondary">＋ Add manually</button>
+<button id="viewBtn" class="secondary" aria-label="Switch view">▦ Grid view</button>
+</div>
+<div class="searchrow"><input id="search" type="search" placeholder="Search title, author, ISBN or genre…" aria-label="Search books"><button id="clearSearch" class="secondary">Clear</button></div>
+<div class="toolbar"><button id="backupBtn" class="ghost">⇩ Backup</button><label class="filebtn">⇧ Restore<input id="restoreFile" type="file" accept="application/json" hidden></label></div>
+<div class="filters">
+<span id="shown">Your collection</span>
+<div class="filter-controls">
+<select id="genreFilter" aria-label="Filter by genre"><option value="all">All genres</option></select>
+<select id="sort" aria-label="Sort books"><option value="title">Title A–Z</option><option value="author">Author A–Z</option><option value="newest">Recently added</option></select>
+</div>
+</div>
+</div>
+<div id="dataNotice" hidden style="margin:12px 0;padding:12px 14px;border:1px solid #d9b18f;border-radius:10px;background:#fff4e8;color:#704b32;font-size:13px"></div>
+<div id="books" class="grid"></div>
+</section>
+<footer>Saved on this device. Export a backup regularly to keep a copy safe.</footer>
+</main>
+
+<div id="quickActions" role="menu" aria-label="Book quick actions">
+ <button type="button" id="quickRead">✓ Mark as Read</button>
+ <button type="button" id="quickReading">◷ Mark as Reading</button>
+ <button type="button" id="quickEdit">✎ Edit</button>
+</div>
+<div id="undoToast" role="status"><span id="undoMessage">Book deleted</span><button type="button" id="undoDelete">Undo</button></div>
+<dialog id="editDialog"><form id="bookForm" class="modal">
+<h2 id="formHeading">Add a book</h2><input type="hidden" id="bookId">
+<div class="field"><label for="title">Title *</label><input id="title" required maxlength="180"></div>
+<div class="field"><label for="author">Author</label><input id="author" maxlength="140"></div>
+<div class="field"><label for="description">Headline / short description</label><textarea id="description" rows="3" maxlength="1000"></textarea></div>
+<div class="formgrid"><div class="field"><label for="genre">Genre</label><input id="genre" placeholder="e.g. History"></div><div class="field"><label for="year">Year published</label><input id="year" inputmode="numeric" maxlength="4"></div></div>
+<div class="formgrid"><div class="field"><label for="publisher">Publisher</label><input id="publisher"></div><div class="field"><label for="isbn">ISBN</label><input id="isbn" inputmode="numeric"></div></div>
+<div class="field"><label for="bookFormat">Format</label><select id="bookFormat"><option value="Paperback">Paperback</option><option value="Hardback">Hardback</option><option value="Kindle / eBook">Kindle / eBook</option></select></div>
+<div class="field"><label for="readingStatus">Reading status</label><select id="readingStatus"><option value="To Read">To Read</option><option value="Reading">Reading</option><option value="Read">Read</option><option value="To Buy">To Buy</option></select></div>
+<div class="field" id="ratingField" hidden><label for="bookRating">Your rating (only for books you've read)</label><select id="bookRating"><option value="">Not rated</option><option value="1">★☆☆☆☆</option><option value="2">★★☆☆☆</option><option value="3">★★★☆☆</option><option value="4">★★★★☆</option><option value="5">★★★★★</option></select></div>
+<div class="formgrid"><div class="field"><label for="startedAt">Date started</label><input id="startedAt" type="date"></div><div class="field"><label for="finishedAt">Date finished</label><input id="finishedAt" type="date"></div></div>
+<p class="note">Dates are filled in automatically when you change a book to Reading or Read. You can adjust them here.</p>
+<div class="field"><label for="notes">My notes</label><textarea id="notes" rows="2"></textarea></div>
+<div class="modal-actions"><button type="button" class="secondary" id="cancelEdit">Cancel</button><button type="submit">Save book</button></div>
+</form></dialog>
+
+<dialog id="scanDialog"><div class="modal">
+<h2>Scan a book barcode</h2><video id="scanner" playsinline muted></video>
+<div class="status" id="scanStatus">Allow camera access when prompted, then hold the ISBN barcode in view.</div>
+<p class="note">Barcode scanning uses your phone camera. If live scanning is unavailable, enter the ISBN below.</p>
+<div class="field"><label for="isbnManual">Or enter ISBN</label><input id="isbnManual" inputmode="numeric" placeholder="e.g. 9780140328721"></div>
+<div class="modal-actions"><button id="lookupManual" type="button">Look up ISBN</button><button id="closeScan" type="button" class="secondary">Close</button></div>
+</div></dialog>
+<dialog id="detailDialog"><div class="modal" id="detailContent"></div></dialog>
+
+<script src="app.js" defer></script>
+
+</body>
+</html>

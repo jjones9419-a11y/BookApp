@@ -274,29 +274,61 @@ $('lookupManual').onclick=()=>lookup($('isbnManual').value);
 $('scanDialog').addEventListener('close',stopScanner);
 $('isbnManual').addEventListener('keydown',e=>{if(e.key==='Enter')lookup(e.target.value)});
 
+
 $('backupBtn').onclick=async()=>{
- try{
-  const payload=JSON.stringify(books,null,2);
+  if(storageProblem){
+    alert('Your library could not be read safely. Backup is paused to protect your data.');
+    return;
+  }
+
   if(!books.length){
-   alert('No books are currently loaded, so no backup was created. Please do not refresh or make changes yet.');
-   return;
+    alert('There are no books currently loaded to back up. Your saved data has not been changed.');
+    return;
   }
-  const file=new File([payload],'my-book-catalogue-backup.json',{type:'application/json'});
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({files:[file],title:'My book catalogue backup',text:'Backup of my book catalogue'});
-   return;
+
+  const payload=JSON.stringify(books,null,2);
+  const fileName='my-book-catalogue-backup.json';
+
+  // Try Android's normal file-sharing option first.
+  try{
+    if(navigator.share && navigator.canShare){
+      const file=new File([payload],fileName,{type:'application/json'});
+      if(navigator.canShare({files:[file]})){
+        await navigator.share({
+          files:[file],
+          title:'My book catalogue backup',
+          text:'Backup of my book catalogue'
+        });
+        return;
+      }
+    }
+  }catch(e){
+    if(e.name==='AbortError') return;
+    console.warn('Sharing was unavailable; trying download instead.',e);
   }
-  const blob=new Blob([payload],{type:'application/json'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='my-book-catalogue-backup.json';a.style.display='none';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),5000);
-  $('dataNotice').hidden=false;
-  $('dataNotice').textContent='Backup export started. Check your Downloads folder. If Android asks where to save it, choose a safe location.';
- }catch(e){
-  alert('The backup could not be shared or downloaded. Your books have not been changed. Try opening the website in Chrome and using Backup there.');
- }
+
+  // If sharing is unavailable, try a direct file download.
+  try{
+    const blob=new Blob([payload],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+
+    a.href=url;
+    a.download=fileName;
+    a.style.display='none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+
+    $('dataNotice').hidden=false;
+    $('dataNotice').textContent='Your backup export has been started. Check your phone Downloads folder for my-book-catalogue-backup.json.';
+  }catch(e){
+    alert('Backup could not be started. Your books have not been changed. Please try again in Chrome.');
+  }
 };
+
 $('restoreFile').onchange=async()=>{
  try{const f=$('restoreFile').files[0];if(!f)return;const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();
   const map=new Map(books.map(b=>[b.id,b]));data.forEach(b=>{if(b.title){const id=b.id||crypto.randomUUID();map.set(id,{...b,id,status:b.status||'To Read',startedAt:b.startedAt||'',finishedAt:b.finishedAt||''})}});

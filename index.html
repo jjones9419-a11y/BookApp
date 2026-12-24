@@ -4,51 +4,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#243b35">
-<title>My Book Catalogue — Version 5</title>
+<title>My Library — Fieldnotes Edition</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-:root{color-scheme:light;--ink:#20312d;--muted:#687873;--paper:#f6f4ee;--card:#fff;--green:#29483e;--line:#e4e5dc}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
-.test-banner{background:#ffeb00;color:#000;padding:16px;text-align:center;font-size:clamp(20px,5vw,28px);font-weight:800}
-header{background:var(--green);color:white;padding:22px 18px 18px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px #0002}
-.head{max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font:600 1.35rem Georgia,serif;margin:0}.sub{font-size:.82rem;opacity:.8;margin-top:4px}
-main{max-width:980px;margin:auto;padding:18px 16px 90px}
-.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
-button,.filebtn{border:0;border-radius:12px;padding:11px 14px;background:var(--green);color:white;font:600 .92rem system-ui;cursor:pointer}
-button.secondary,.filebtn{background:#e5ebe4;color:var(--green)}button.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}
-input,select,textarea{font:inherit;border:1px solid #d7ddd5;border-radius:11px;padding:11px;background:white;color:var(--ink);width:100%}
-.searchrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0}
-.filters{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:.9rem}
-.filters select{max-width:190px;padding:8px}
-#books.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
-.book{background:var(--card);border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0;cursor:pointer;touch-action:manipulation}\n.book:focus-visible{outline:3px solid #729487;outline-offset:3px}
-.cover{height:190px;background:#e8e9e1;display:flex;align-items:center;justify-content:center;color:#738078;overflow:hidden}
-.cover img{width:100%;height:100%;object-fit:cover}.placeholder{padding:15px;text-align:center;font:600 1rem Georgia,serif}
-.info{padding:11px}.title{font:600 1rem Georgia,serif;line-height:1.25}.author{font-size:.85rem;color:var(--muted);margin-top:5px}
-.genre{font-size:.72rem;color:#526b5e;margin-top:8px}
-.status-pill{display:inline-block;margin-top:8px;padding:4px 9px;border-radius:999px;background:#e5ebe4;color:#29483e;font-size:.75rem;font-weight:700}
-.status-pill.read{background:#e7e9f7;color:#3f477c}
-#books.list{display:flex;flex-direction:column;gap:9px}#books.list .book{display:flex;min-height:112px}
-#books.list .cover{width:76px;height:112px;flex:0 0 76px}#books.list .info{padding:12px;flex:1}
-#books.list .cover .placeholder{font-size:.7rem;padding:5px}
-.actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}.actions button{font-size:.78rem;padding:7px 9px}
-.empty{text-align:center;color:var(--muted);padding:45px 15px;background:#fff;border:1px dashed #cbd4cb;border-radius:15px}
-dialog{border:0;border-radius:18px;padding:0;width:min(92vw,520px);max-height:calc(var(--vvh, 100dvh) - 20px);box-shadow:0 15px 60px #0004;overscroll-behavior:contain}
-dialog::backdrop{background:#13251fcc}.modal{padding:20px;overflow-y:auto;overscroll-behavior:contain;max-height:calc(var(--vvh, 100dvh) - 20px);-webkit-overflow-scrolling:touch}.modal h2{font:600 1.35rem Georgia,serif;margin:0 0 14px}
-.field{margin:10px 0}.field label{display:block;font-size:.82rem;font-weight:650;margin:0 0 5px}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
-#scanner{width:100%;border-radius:12px;background:#111;max-height:48vh;object-fit:cover}
-.note{font-size:.82rem;color:var(--muted);line-height:1.45}.status{min-height:22px;color:var(--muted);font-size:.85rem;margin:8px 0}
-footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
-@media(max-width:420px){#books.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cover{height:175px}.formgrid{grid-template-columns:1fr}}
+:root{color-scheme:light;--ink:#172a25;--muted:#718079;--paper:#f4f3ed;--card:#fffefa;--forest:#183b31;--sage:#dce6dc;--sage2:#edf1e9;--line:#e4e7df;--shadow:0 14px 40px rgba(23,42,37,.07)}
+*{box-sizing:border-box}html{background:var(--paper);scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 85% 0%,#e7ede4 0,transparent 36rem),var(--paper);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.test-banner{background:var(--forest);color:#e9eee6;padding:7px 16px;text-align:center;font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:750}
+header{background:linear-gradient(120deg,#16372e,#234b3e);color:#fff;padding:26px 20px 32px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff18;border-radius:50%;right:-75px;top:-145px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff05}
+.head{max-width:1080px;margin:auto;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;position:relative;z-index:1}
+.brand-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#c8d7c9;font-weight:750;margin-bottom:9px}
+h1{font:500 clamp(28px,5vw,42px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.035em;margin:0}
+.sub{font-size:13px;color:#d3dfd5;margin-top:9px}
+.count-box{border:1px solid #ffffff35;background:#ffffff0d;backdrop-filter:blur(10px);border-radius:16px;padding:11px 15px;min-width:86px;text-align:center}
+#count{font:500 25px/1 Georgia,serif;display:block}.count-caption{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:#d3dfd5;margin-top:6px}
+main{max-width:1080px;margin:-12px auto 0;padding:0 20px 90px;position:relative;z-index:2}
+.workspace{background:#fbfaf6;border:1px solid #e9ebe3;border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+button,.filebtn{border:1px solid transparent;border-radius:12px;padding:11px 16px;background:var(--forest);color:white;font:650 13px system-ui;cursor:pointer;transition:transform .16s ease,background .16s ease,box-shadow .16s ease}
+button:hover,.filebtn:hover{transform:translateY(-1px);box-shadow:0 7px 16px #173b3020}button:active{transform:translateY(0)}
+button.secondary,.filebtn{background:var(--sage2);color:var(--forest);border-color:#e3e9df}button.ghost{background:transparent;color:var(--muted);border-color:var(--line)}
+#scanBtn{background:var(--forest);padding-inline:19px}
+input,select,textarea{font:inherit;border:1px solid #dfe4dc;border-radius:12px;padding:12px 13px;background:#fffefa;color:var(--ink);width:100%;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:#72917f;box-shadow:0 0 0 3px #72917f20}
+.searchrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin:14px 0}.searchrow input{background:#fff;border-radius:13px}.searchrow button{min-width:76px}
+.filters{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:21px 2px 13px;color:var(--muted);font-size:12px}
+.filter-controls{display:flex;gap:8px;flex-wrap:wrap}.filters select{width:auto;min-width:145px;max-width:190px;padding:9px 30px 9px 11px;font-size:12px;background-color:#fffefa}
+#books.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.book{background:var(--card);border:1px solid #e7e9e2;border-radius:17px;overflow:hidden;min-width:0;cursor:pointer;touch-action:manipulation;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;box-shadow:0 3px 12px #172a2507}
+.book:hover{transform:translateY(-4px);box-shadow:0 16px 32px #172a2512;border-color:#d6ded4}.book:focus-visible{outline:3px solid #729487;outline-offset:3px}
+.cover{height:228px;background:linear-gradient(145deg,#e8ebe2,#dce4d9);display:flex;align-items:center;justify-content:center;color:#738078;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}.book:hover .cover img{transform:scale(1.035)}
+.placeholder{padding:18px;text-align:center;font:600 1.05rem Georgia,serif}.info{padding:13px 14px 15px}
+.title{font:600 16px/1.25 Georgia,"Times New Roman",serif;letter-spacing:-.01em}.author{font-size:12px;color:var(--muted);margin-top:5px}
+.genre{font-size:11px;color:#526b5e;margin-top:8px}
+.status-pill{display:inline-flex;align-items:center;margin-top:11px;padding:5px 9px;border-radius:999px;background:#edf1e9;color:#345447;font-size:10px;font-weight:750;letter-spacing:.02em}
+.status-pill.read{background:#ececf5;color:#565a82}.status-pill.reading{background:#f7ecd9;color:#89632e}
+#books.list{display:flex;flex-direction:column;gap:9px}#books.list .book{display:flex;min-height:112px;border-radius:14px}
+#books.list .cover{width:76px;height:112px;flex:0 0 76px}#books.list .info{padding:13px 15px;flex:1}#books.list .cover .placeholder{font-size:.7rem;padding:5px}
+.empty{text-align:center;color:var(--muted);padding:55px 18px;background:#fffefa;border:1px dashed #cbd4cb;border-radius:17px;grid-column:1/-1}.empty strong{color:var(--ink);font:500 23px Georgia,serif}
+dialog{border:1px solid #e8ebe4;border-radius:22px;padding:0;width:min(92vw,540px);max-height:calc(var(--vvh, 100dvh) - 20px);box-shadow:0 24px 90px #10251c40;overscroll-behavior:contain;background:#fbfaf6;color:var(--ink)}
+dialog::backdrop{background:#10251cb8;backdrop-filter:blur(5px)}
+.modal{padding:24px;overflow-y:auto;overscroll-behavior:contain;max-height:calc(var(--vvh, 100dvh) - 20px);-webkit-overflow-scrolling:touch}
+.modal h2{font:500 27px/1.12 Georgia,serif;letter-spacing:-.025em;margin:0 0 18px}
+.field{margin:12px 0}.field label{display:block;font-size:11px;letter-spacing:.04em;color:#5f7068;font-weight:750;margin:0 0 6px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
+#scanner{width:100%;border-radius:14px;background:#111;max-height:48vh;object-fit:cover}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.status{min-height:22px;color:var(--muted);font-size:13px;margin:8px 0}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
+@media(min-width:760px){main{padding-left:28px;padding-right:28px}.workspace{padding:22px}.cover{height:250px}}
+@media(max-width:520px){header{padding:23px 18px 30px}.head{align-items:center}main{padding-left:12px;padding-right:12px}.workspace{padding:12px;border-radius:18px}.toolbar{gap:7px}.toolbar button,.filebtn{padding:10px 12px;font-size:12px}.filters{align-items:flex-start;flex-direction:column}.filter-controls{width:100%}.filters select{flex:1;min-width:0;max-width:none}#books.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.cover{height:190px}.info{padding:11px}.title{font-size:15px}.formgrid{grid-template-columns:1fr}.count-box{padding:9px 11px;min-width:72px}}
+@media(max-width:360px){.cover{height:160px}.sub{max-width:210px}.toolbar button,.filebtn{font-size:11px;padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="test-banner">VERSION 5 — TAP CARDS + KEYBOARD FIT</div>
-<header><div class="head"><div><h1>My Book Catalogue</h1><div class="sub">Your personal library, wherever you are</div></div><div id="count" aria-live="polite">0 books</div></div></header>
+<div class="test-banner">FIELDNOTES · PERSONAL LIBRARY</div>
+<header><div class="head"><div><div class="brand-kicker">A considered collection</div><h1>My Library</h1><div class="sub">A home for the books you’ve read and the ones still waiting.</div></div><div class="count-box"><span id="count" aria-live="polite">0</span><div class="count-caption">Books</div></div></div></header>
 <main>
+<section class="workspace">
 <div class="toolbar">
 <button id="scanBtn">▦ Scan barcode</button><button id="addBtn" class="secondary">＋ Add manually</button>
 <button id="viewBtn" class="secondary" aria-label="Switch view">☷ List view</button>
@@ -57,10 +73,13 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 <div class="toolbar"><button id="backupBtn" class="ghost">⇩ Backup</button><label class="filebtn">⇧ Restore<input id="restoreFile" type="file" accept="application/json" hidden></label></div>
 <div class="filters">
 <span id="shown">Your collection</span>
+<div class="filter-controls">
 <select id="statusFilter" aria-label="Filter reading status"><option value="all">All books</option><option value="To Read">To Read</option><option value="Reading">Reading</option><option value="Read">Read</option></select>
-<select id="sort" aria-label="Sort books"><option value="title">Sort: title A–Z</option><option value="author">Sort: author A–Z</option><option value="newest">Sort: recently added</option></select>
+<select id="sort" aria-label="Sort books"><option value="title">Title A–Z</option><option value="author">Author A–Z</option><option value="newest">Recently added</option></select>
+</div>
 </div>
 <div id="books" class="grid"></div>
+</section>
 <footer>Saved on this device. Export a backup regularly to keep a copy safe.</footer>
 </main>
 
@@ -100,7 +119,7 @@ function render(){
  const q=$('search').value.toLowerCase().trim(),sort=$('sort').value,status=$('statusFilter').value;
  let arr=books.filter(b=>[b.title,b.author,b.isbn,b.genre,b.description].join(' ').toLowerCase().includes(q)&&(status==='all'||(b.status||'To Read')===status));
  arr.sort((a,b)=>sort==='author'?(a.author||'').localeCompare(b.author||''):sort==='newest'?(b.added||0)-(a.added||0):(a.title||'').localeCompare(b.title||''));
- $('count').textContent=books.length+' '+(books.length===1?'book':'books');
+ $('count').textContent=books.length;
  $('shown').textContent=arr.length===books.length?'Your collection':`Showing ${arr.length} of ${books.length}`;
  const root=$('books');root.className=view;root.innerHTML='';
  if(!arr.length){root.innerHTML=`<div class="empty">${books.length?'No books match your search or filter.':'<strong>Your bookshelf is empty.</strong><br><br>Scan a barcode or add your first book manually.'}</div>`;return}
@@ -108,7 +127,7 @@ function render(){
   const card=document.createElement('article');card.className='book';card.dataset.bookId=b.id;card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Open details for '+(b.title||'book'));
   const image=b.cover||coverUrl(b.isbn);
   const cover=image?`<img src="${esc(image)}" alt="Cover of ${esc(b.title)}" loading="lazy">`:`<div class="placeholder">${esc(b.title)}</div>`;
-  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':''}">${esc(b.status||'To Read')}</span>${b.genre?`<div class="genre">${esc(b.genre)}</div>`:''}</div>`;
+  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':''}">${esc(b.status||'To Read')}</span>${b.genre?`<div class="genre">${esc(b.genre)}</div>`:''}</div>`;
   const img=card.querySelector('img');
   if(img)img.onerror=()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:b.title||'Cover unavailable'}))};
   root.append(card);

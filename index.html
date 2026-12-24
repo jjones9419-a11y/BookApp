@@ -46,7 +46,7 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 </style>
 </head>
 <body>
-<div class="test-banner">VERSION 3 — COVERS + READING STATUS</div>
+<div class="test-banner">VERSION 4 — READING HISTORY</div>
 <header><div class="head"><div><h1>My Book Catalogue</h1><div class="sub">Your personal library, wherever you are</div></div><div id="count" aria-live="polite">0 books</div></div></header>
 <main>
 <div class="toolbar">
@@ -57,7 +57,7 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 <div class="toolbar"><button id="backupBtn" class="ghost">⇩ Backup</button><label class="filebtn">⇧ Restore<input id="restoreFile" type="file" accept="application/json" hidden></label></div>
 <div class="filters">
 <span id="shown">Your collection</span>
-<select id="statusFilter" aria-label="Filter reading status"><option value="all">All books</option><option value="To Read">To Read</option><option value="Read">Read</option></select>
+<select id="statusFilter" aria-label="Filter reading status"><option value="all">All books</option><option value="To Read">To Read</option><option value="Reading">Reading</option><option value="Read">Read</option></select>
 <select id="sort" aria-label="Sort books"><option value="title">Sort: title A–Z</option><option value="author">Sort: author A–Z</option><option value="newest">Sort: recently added</option></select>
 </div>
 <div id="books" class="grid"></div>
@@ -71,7 +71,9 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:15px}
 <div class="field"><label for="description">Headline / short description</label><textarea id="description" rows="3" maxlength="1000"></textarea></div>
 <div class="formgrid"><div class="field"><label for="genre">Genre</label><input id="genre" placeholder="e.g. History"></div><div class="field"><label for="year">Year published</label><input id="year" inputmode="numeric" maxlength="4"></div></div>
 <div class="formgrid"><div class="field"><label for="publisher">Publisher</label><input id="publisher"></div><div class="field"><label for="isbn">ISBN</label><input id="isbn" inputmode="numeric"></div></div>
-<div class="field"><label for="readingStatus">Reading status</label><select id="readingStatus"><option value="To Read">To Read</option><option value="Read">Read</option></select></div>
+<div class="field"><label for="readingStatus">Reading status</label><select id="readingStatus"><option value="To Read">To Read</option><option value="Reading">Reading</option><option value="Read">Read</option></select></div>
+<div class="formgrid"><div class="field"><label for="startedAt">Date started</label><input id="startedAt" type="date"></div><div class="field"><label for="finishedAt">Date finished</label><input id="finishedAt" type="date"></div></div>
+<p class="note">Dates are filled in automatically when you change a book to Reading or Read. You can adjust them here.</p>
 <div class="field"><label for="notes">My notes</label><textarea id="notes" rows="2"></textarea></div>
 <div class="modal-actions"><button type="button" class="secondary" id="cancelEdit">Cancel</button><button type="submit">Save book</button></div>
 </form></dialog>
@@ -117,13 +119,21 @@ function openForm(b={}){
  $('formHeading').textContent=b.id?'Edit book':'Add a book';
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])$(k).value=b[k]||'';
  $('readingStatus').value=b.status||'To Read';
+ $('startedAt').value=b.startedAt||'';$('finishedAt').value=b.finishedAt||'';
  $('editDialog').showModal();$('title').focus();
 }
 $('bookForm').addEventListener('submit',e=>{
  e.preventDefault();const id=$('bookId').value,old=books.find(b=>b.id===id)||{};
  const b={...old,id:id||crypto.randomUUID(),added:old.added||Date.now()};
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])b[k]=$(k).value.trim();
- b.status=$('readingStatus').value;
+ const newStatus=$('readingStatus').value,oldStatus=old.status||'To Read';
+ b.status=newStatus;
+ b.startedAt=$('startedAt').value;
+ b.finishedAt=$('finishedAt').value;
+ const today=new Date().toLocaleDateString('en-CA');
+ if(newStatus==='Reading'&&oldStatus!=='Reading'){b.startedAt=today;b.finishedAt='';}
+ if(newStatus==='Read'&&oldStatus!=='Read'){if(!b.startedAt)b.startedAt=today;b.finishedAt=today;}
+ if(newStatus==='To Read'&&oldStatus!=='To Read'){b.startedAt='';b.finishedAt='';}
  if(!b.cover&&b.isbn)b.cover=coverUrl(b.isbn);
  books=books.filter(x=>x.id!==b.id);books.push(b);$('editDialog').close();save();
 });
@@ -135,7 +145,7 @@ $('books').addEventListener('click',e=>{
  const edit=e.target.closest('[data-edit]'),detail=e.target.closest('[data-detail]');
  if(edit){const b=books.find(x=>x.id===edit.dataset.edit);if(b)openForm(b)}
  if(detail){const b=books.find(x=>x.id===detail.dataset.detail);if(!b)return;
- $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p>${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
+ $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p>${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
  $('detailDialog').showModal();$('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};
  $('deleteBook').onclick=()=>{if(confirm('Delete this book from your catalogue?')){books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save()}};
@@ -198,7 +208,7 @@ $('backupBtn').onclick=()=>{
 };
 $('restoreFile').onchange=async()=>{
  try{const f=$('restoreFile').files[0];if(!f)return;const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();
-  const map=new Map(books.map(b=>[b.id,b]));data.forEach(b=>{if(b.title){const id=b.id||crypto.randomUUID();map.set(id,{...b,id,status:b.status||'To Read'})}});
+  const map=new Map(books.map(b=>[b.id,b]));data.forEach(b=>{if(b.title){const id=b.id||crypto.randomUUID();map.set(id,{...b,id,status:b.status||'To Read',startedAt:b.startedAt||'',finishedAt:b.finishedAt||''})}});
   books=[...map.values()];save();alert('Backup restored.');
  }catch(e){alert('That backup file could not be read.')}
  $('restoreFile').value='';

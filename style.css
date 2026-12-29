@@ -499,3 +499,11 @@ body[data-page="insights"] .bottom-nav,body[data-page="journey"] .bottom-nav,bod
 .series-panel li:last-child{border-bottom:0}
 .series-panel li em{float:right;color:var(--muted);font-size:10px;font-style:normal;margin-left:10px}
 :root[data-theme="dark"] .series-panel{background:#282d29;border-color:#454c45}
+
+/* Reading taste insights */
+.taste-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.taste-grid div{display:flex;flex-direction:column;gap:5px;padding:12px;background:var(--paper);border-radius:10px;min-width:0}
+.taste-grid span{font-size:10px;color:var(--muted)}
+.taste-grid strong{font-size:12px;overflow-wrap:anywhere}
+:root[data-theme="dark"] .taste-grid div{background:#343a34}
+@media(max-width:520px){.taste-grid{grid-template-columns:1fr 1fr}.taste-grid div:last-child{grid-column:1/-1}}

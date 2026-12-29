@@ -467,3 +467,26 @@ body[data-page="insights"] .bottom-nav,body[data-page="journey"] .bottom-nav,bod
 .shelf-card span:last-child{font-size:11px;color:var(--muted);font-weight:500}
 .shelf-card:active{transform:translateY(0)}
 @media(max-width:600px){.shelf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf-card{min-height:105px;padding:13px}}
+
+/* Version 29: annual goal and yearly reading review */
+.panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.panel-heading select{width:auto;max-width:115px;padding:8px 10px;font-size:12px}
+.goal-progress{display:flex;align-items:baseline;gap:7px;margin:17px 0 9px}
+.goal-progress strong{font:600 32px/1 Georgia,serif;color:var(--ink)}
+.goal-progress span{font-size:12px;color:var(--muted)}
+.goal-track{height:9px;border-radius:99px;background:var(--paper);overflow:hidden}
+.goal-track span{display:block;height:100%;border-radius:99px;background:var(--olive)}
+.goal-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
+.goal-controls label{font-size:11px;color:var(--muted);font-weight:700}
+.goal-controls input{width:76px;padding:8px 9px;font-size:12px}
+.goal-controls button{padding:8px 12px}
+.goal-controls span{font-size:11px;color:var(--muted)}
+.review-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:17px 0}
+.review-stats div{display:flex;flex-direction:column;gap:4px;padding:12px;background:var(--paper);border-radius:10px;min-width:0}
+.review-stats strong{font:600 21px/1.1 Georgia,serif;overflow-wrap:anywhere}
+.review-stats span,.review-highlights p span{font-size:10px;color:var(--muted)}
+.review-highlights{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.review-highlights p{display:flex;flex-direction:column;gap:5px;margin:0;padding:11px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.review-highlights p strong{font-size:12px;overflow-wrap:anywhere}
+:root[data-theme="dark"] .review-stats div{background:#343a34}
+@media(max-width:420px){.review-stats{gap:6px}.review-stats div{padding:9px}.review-stats strong{font-size:18px}.review-highlights{grid-template-columns:1fr}}

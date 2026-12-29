@@ -29,7 +29,7 @@ try{
   books=parsed;
  }
 }catch(e){storageProblem=e;books=[];}
-let view='list',stream=null,detector=null,scanActive=false,currentLibraryView='all';
+let view='list',stream=null,detector=null,scanActive=false,currentLibraryView='all',currentPage='library';
 let lastDeletedBook=null,undoTimer=null,longPressTimer=null,longPressTriggered=false,pressedCard=null,swipeStartX=0,swipeStartY=0;
 const save=()=>{
  if(storageProblem){alert('Your saved library could not be read safely. Saving is paused to protect your data. Please export or recover a backup before making changes.');return}
@@ -45,6 +45,7 @@ const save=()=>{
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function coverUrl(isbn){const clean=String(isbn||'').replace(/[^0-9Xx]/g,'');return clean?'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(clean)+'-L.jpg?default=false':''}
 function render(){
+ renderInsights();renderJourney();
  const q=$('search').value.toLowerCase().trim(),sort=$('sort').value;
  const genreSelect=$('genreFilter'),oldGenre=genreSelect.value;
  const genres=[...new Set(books.map(b=>String(b.genre||'').split(/[,;|]/)[0].trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -77,6 +78,72 @@ function render(){
   root.append(card);
  }
 }
+
+function safeDate(value){
+ if(!value)return null;
+ const match=String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+ if(!match)return null;
+ const date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
+ return Number.isNaN(date.getTime())?null:date;
+}
+function dateLabel(date){
+ return date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+}
+function renderInsights(){
+ const root=$('insightsContent');if(!root)return;
+ const total=books.length,read=books.filter(b=>b.status==='Read').length;
+ const reading=books.filter(b=>b.status==='Reading').length;
+ const toRead=books.filter(b=>(b.status||'To Read')==='To Read').length;
+ const toBuy=books.filter(b=>b.status==='To Buy').length;
+ const rated=books.filter(b=>b.status==='Read'&&Number(b.rating)>0);
+ const average=rated.length?(rated.reduce((sum,b)=>sum+Number(b.rating),0)/rated.length).toFixed(1):'—';
+ const now=new Date(),months=[];
+ for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({year:d.getFullYear(),month:d.getMonth(),label:d.toLocaleDateString(undefined,{month:'short'}),count:0})}
+ let datedRead=0;
+ books.forEach(b=>{if(b.status==='Read'){const d=safeDate(b.finishedAt);if(d){datedRead++;const m=months.find(x=>x.year===d.getFullYear()&&x.month===d.getMonth());if(m)m.count++}}});
+ const max=Math.max(1,...months.map(m=>m.count));
+ const bars=months.map(m=>'<div class="month-column"><div class="month-bar-wrap"><div class="month-bar" style="height:'+Math.max(3,m.count/max*100)+'%"></div></div><strong>'+m.count+'</strong><span>'+m.label+'</span></div>').join('');
+ root.innerHTML='<div class="stats-grid">'+
+ '<article class="stat-card"><span>Total collection</span><strong>'+total+'</strong></article>'+
+ '<article class="stat-card"><span>Books finished</span><strong>'+read+'</strong></article>'+
+ '<article class="stat-card"><span>Currently reading</span><strong>'+reading+'</strong></article>'+
+ '<article class="stat-card"><span>To read</span><strong>'+toRead+'</strong></article>'+
+ '<article class="stat-card"><span>To buy</span><strong>'+toBuy+'</strong></article>'+
+ '<article class="stat-card"><span>Average rating</span><strong>'+average+(average==='—'?'':' / 5')+'</strong><small>'+rated.length+' rated books</small></article></div>'+
+ '<article class="insight-panel"><h3>Books finished · last six months</h3><p class="muted-copy">Based on finish dates saved in your catalogue.</p><div class="month-chart">'+bars+'</div></article>'+
+ '<p class="data-footnote">'+datedRead+' of '+read+' books marked Read have a finish date. Older books without a recorded date are included in your totals, but not in the monthly chart.</p>';
+}
+function renderJourney(){
+ const root=$('journeyContent');if(!root)return;
+ const events=[];
+ books.forEach(b=>{
+  const started=safeDate(b.startedAt),finished=safeDate(b.finishedAt);
+  if(started)events.push({date:started,type:'Started reading',book:b});
+  if(finished)events.push({date:finished,type:'Finished reading',book:b});
+ });
+ events.sort((a,b)=>b.date-a.date);
+ if(!events.length){
+  root.innerHTML='<div class="journey-empty"><strong>Your reading journey starts here.</strong><p>When you mark a book as Reading or Read, its dates will appear here. You can also add dates when editing a book.</p></div>';
+  return;
+ }
+ const grouped=new Map();
+ events.forEach(event=>{const key=event.date.getFullYear()+'-'+String(event.date.getMonth()+1).padStart(2,'0');if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(event)});
+ root.innerHTML='<div class="timeline">'+[...grouped.entries()].map(([key,items])=>{
+  const [year,month]=key.split('-').map(Number),heading=new Date(year,month-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  return '<section class="timeline-month"><h3>'+heading+'</h3><div class="timeline-events">'+items.map(event=>'<article class="timeline-event"><span class="timeline-dot"></span><div><time>'+dateLabel(event.date)+'</time><strong>'+String(event.book.title||'Untitled book').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</strong><span>'+event.type+'</span></div></article>').join('')+'</div></section>';
+ }).join('')+'</div><p class="data-footnote">Only dates already recorded in your catalogue are shown. No dates have been guessed or added.</p>';
+}
+document.querySelectorAll('.page-nav button').forEach(button=>button.addEventListener('click',()=>{
+ currentPage=button.dataset.page;
+ document.body.dataset.page=currentPage;
+ document.querySelectorAll('.page-nav button').forEach(item=>item.classList.toggle('active',item===button));
+ document.querySelectorAll('.page-panel').forEach(panel=>{
+  const active=panel.id===currentPage+'Page';panel.hidden=!active;panel.classList.toggle('active',active);
+ });
+ if(currentPage==='library')render();
+ window.scrollTo({top:0,behavior:'smooth'});
+}));
+
 if(storageProblem){
  const notice=$('dataNotice');notice.hidden=false;
  notice.textContent='Your saved library could not be read. The app has paused saving to protect your books. Do not clear browser data; use Restore or contact support for help.';

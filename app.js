@@ -246,17 +246,35 @@ $('restoreFile').onchange=async()=>{
 function fitDialogToVisibleScreen(){
  const viewport=window.visualViewport;
  const h=viewport?viewport.height:window.innerHeight;
- const offset=viewport?viewport.offsetTop:0;
+ const w=viewport?viewport.width:window.innerWidth;
+ const offsetTop=viewport?viewport.offsetTop:0;
+ const offsetLeft=viewport?viewport.offsetLeft:0;
  document.documentElement.style.setProperty('--vvh',h+'px');
  const openDialog=document.querySelector('dialog[open]');
  if(!openDialog)return;
- openDialog.style.maxHeight=Math.max(180,h-12)+'px';
- openDialog.style.top=Math.max(6,offset+6)+'px';
- openDialog.style.left='50%';
- openDialog.style.transform='translateX(-50%)';
- openDialog.style.margin='0';
+
+ // Size and position against the visible phone screen, not the wider layout viewport.
+ // This avoids the dialog extending beyond the screen on Android.
+ const dialogWidth=Math.max(220,Math.min(540,w-24));
+ openDialog.style.setProperty('box-sizing','border-box','important');
+ openDialog.style.setProperty('width',dialogWidth+'px','important');
+ openDialog.style.setProperty('max-width',dialogWidth+'px','important');
+ openDialog.style.setProperty('min-width','0','important');
+ openDialog.style.setProperty('max-height',Math.max(180,h-12)+'px','important');
+ openDialog.style.setProperty('top',Math.max(6,offsetTop+6)+'px','important');
+ openDialog.style.setProperty('left',(offsetLeft+w/2)+'px','important');
+ openDialog.style.setProperty('transform','translateX(-50%)','important');
+ openDialog.style.setProperty('margin','0','important');
+ openDialog.style.setProperty('overflow-x','hidden','important');
+
  const modal=openDialog.querySelector('.modal');
- if(modal)modal.style.maxHeight=Math.max(160,h-12)+'px';
+ if(modal){
+  modal.style.setProperty('box-sizing','border-box','important');
+  modal.style.setProperty('width','100%','important');
+  modal.style.setProperty('max-width','100%','important');
+  modal.style.setProperty('min-width','0','important');
+  modal.style.setProperty('max-height',Math.max(160,h-12)+'px','important');
+ }
 }
 if(window.visualViewport){
  window.visualViewport.addEventListener('resize',fitDialogToVisibleScreen);

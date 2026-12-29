@@ -119,6 +119,7 @@ function renderInsights(){
  const years=[...new Set([now.getFullYear(),...books.map(b=>safeDate(b.finishedAt)?.getFullYear()).filter(Boolean)])].sort((a,b)=>b-a);
  const yearOptions=years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
  const goal=readGoal();
+ const yearReadCount=books.filter(b=>b.status==='Read'&&safeDate(b.finishedAt)?.getFullYear()===now.getFullYear()).length;
  const readBooks=books.filter(b=>b.status==='Read');
  const topGenreCounts=new Map(),topAuthorCounts=new Map();
  readBooks.forEach(b=>{
@@ -137,7 +138,7 @@ function renderInsights(){
  '<article class="stat-card"><span>To read</span><strong>'+toRead+'</strong></article>'+
  '<article class="stat-card"><span>To buy</span><strong>'+toBuy+'</strong></article>'+
  '<article class="stat-card"><span>Average rating</span><strong>'+average+(average==='—'?'':' / 5')+'</strong><small>'+rated.length+' rated books</small></article></div>'+
- '<article class="insight-panel goal-panel"><div class="panel-heading"><div><h3>Annual reading goal</h3><p class="muted-copy">Books finished this calendar year, using recorded finish dates.</p></div></div><div class="goal-progress"><strong id="goalCount">'+months.filter(m=>m.year===now.getFullYear()).reduce((n,m)=>n+m.count,0)+'</strong><span>of '+goal+' books</span></div><div class="goal-track"><span style="width:'+Math.min(100,months.filter(m=>m.year===now.getFullYear()).reduce((n,m)=>n+m.count,0)/goal*100)+'%"></span></div><div class="goal-controls"><label for="goalTarget">My target</label><input id="goalTarget" type="number" min="1" max="500" value="'+goal+'"><button type="button" id="saveGoal">Save goal</button><span id="goalMessage" role="status"></span></div></article>'+
+ '<article class="insight-panel goal-panel"><div class="panel-heading"><div><h3>Annual reading goal</h3><p class="muted-copy">Books finished this calendar year, using recorded finish dates.</p></div></div><div class="goal-progress"><strong id="goalCount">'+yearReadCount+'</strong><span>of '+goal+' books</span></div><div class="goal-track"><span style="width:'+Math.min(100,yearReadCount/goal*100)+'%"></span></div><div class="goal-controls"><label for="goalTarget">My target</label><input id="goalTarget" type="number" min="1" max="500" value="'+goal+'"><button type="button" id="saveGoal">Save goal</button><span id="goalMessage" role="status"></span></div></article>'+
  '<article class="insight-panel"><h3>Books finished · last six months</h3><p class="muted-copy">Based on finish dates saved in your catalogue.</p><div class="month-chart">'+bars+'</div></article>'+
  '<article class="insight-panel taste-panel"><h3>Your reading taste</h3><p class="muted-copy">Based on books currently marked Read.</p><div class="taste-grid"><div><span>Most-read genre</span><strong>'+(topGenre?esc(topGenre[0])+' · '+topGenre[1]:'Not enough data')+'</strong></div><div><span>Most-read author</span><strong>'+(topAuthor?esc(topAuthor[0])+' · '+topAuthor[1]:'Not enough data')+'</strong></div><div><span>Highest-rated book</span><strong>'+(topRated?esc(topRated.title)+' · '+Number(topRated.rating)+'/5':'No rated books yet')+'</strong></div></div></article>'+
  '<article class="insight-panel annual-panel"><div class="panel-heading"><div><h3>Your annual reading review</h3><p class="muted-copy">A snapshot of a year in books.</p></div><select id="reviewYear" aria-label="Choose review year">'+yearOptions+'</select></div><div id="annualReview"></div></article>'+
@@ -262,6 +263,14 @@ $('bookForm').addEventListener('submit',e=>{
  books=books.filter(x=>x.id!==b.id);books.push(b);$('editDialog').close();save();
 });
 $('addBtn').onclick=()=>openForm();$('cancelEdit').onclick=()=>$('editDialog').close();
+$('discoverBtn').onclick=()=>{
+ const candidates=books.filter(b=>(b.status||'To Read')==='To Read');
+ const pool=candidates.length?candidates:books.filter(b=>b.status!=='To Buy');
+ if(!pool.length){$('discoverMessage').textContent='Add a few books to your To Read shelf first.';return}
+ const pick=pool[Math.floor(Math.random()*pool.length)];
+ $('discoverMessage').textContent=candidates.length?'A pick from your To Read shelf':'A surprise from your collection';
+ showBookDetails(pick);
+};
 $('readingStatus').addEventListener('change',()=>{$('ratingField').hidden=$('readingStatus').value!=='Read'});
 $('search').oninput=render;$('sort').onchange=render;$('genreFilter').onchange=render;$('shelfFilter').onchange=()=>{activeShelf=$('shelfFilter').value;render()};
 document.querySelectorAll('.bottom-nav button').forEach(n=>n.onclick=()=>{currentLibraryView=n.dataset.view;render();window.scrollTo({top:0,behavior:'smooth'})});

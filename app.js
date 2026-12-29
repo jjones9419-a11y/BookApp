@@ -29,7 +29,7 @@ try{
   books=parsed;
  }
 }catch(e){storageProblem=e;books=[];}
-let view='list',stream=null,detector=null,scanActive=false,currentLibraryView='all',currentPage='library';
+let view='list',stream=null,detector=null,scanActive=false,currentLibraryView='all',currentPage='library',activeShelf='all';
 let lastDeletedBook=null,undoTimer=null,longPressTimer=null,longPressTriggered=false,pressedCard=null,swipeStartX=0,swipeStartY=0;
 const save=()=>{
  if(storageProblem){alert('Your saved library could not be read safely. Saving is paused to protect your data. Please export or recover a backup before making changes.');return}
@@ -44,19 +44,27 @@ const save=()=>{
 };
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function coverUrl(isbn){const clean=String(isbn||'').replace(/[^0-9Xx]/g,'');return clean?'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(clean)+'-L.jpg?default=false':''}
+function parseShelfNames(value){return [...new Set(String(value||'').split(',').map(name=>name.trim()).filter(Boolean))]}
 function render(){
- renderInsights();renderJourney();
+ renderInsights();renderJourney();renderShelves();
  const q=$('search').value.toLowerCase().trim(),sort=$('sort').value;
+ const shelfSelect=$('shelfFilter'),oldShelf=shelfSelect.value;
+ const shelfNames=[...new Set(books.flatMap(b=>parseShelfNames(b.shelves)))].sort((a,b)=>a.localeCompare(b));
+ shelfSelect.innerHTML='<option value="all">All shelves</option>'+shelfNames.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+ shelfSelect.value=shelfNames.includes(oldShelf)?oldShelf:'all';
+ if(activeShelf!=='all'&&!shelfNames.includes(activeShelf))activeShelf='all';
+ shelfSelect.value=activeShelf;
  const genreSelect=$('genreFilter'),oldGenre=genreSelect.value;
  const genres=[...new Set(books.map(b=>String(b.genre||'').split(/[,;|]/)[0].trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  genreSelect.innerHTML='<option value="all">All genres</option>'+genres.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
  genreSelect.value=genres.includes(oldGenre)?oldGenre:'all';
  let arr=books.filter(b=>{
-  const matchesSearch=[b.title,b.author,b.isbn,b.genre,b.description].join(' ').toLowerCase().includes(q);
+  const matchesSearch=[b.title,b.author,b.isbn,b.genre,b.description,...parseShelfNames(b.shelves)].join(' ').toLowerCase().includes(q);
   const matchesView=currentLibraryView==='all'||(b.status||'To Read')===currentLibraryView;
   const firstGenre=String(b.genre||'').split(/[,;|]/)[0].trim();
   const matchesGenre=genreSelect.value==='all'||firstGenre===genreSelect.value;
-  return matchesSearch&&matchesView&&matchesGenre;
+  const matchesShelf=shelfSelect.value==='all'||parseShelfNames(b.shelves).includes(shelfSelect.value);
+  return matchesSearch&&matchesView&&matchesGenre&&matchesShelf;
  });
  arr.sort((a,b)=>sort==='author'?(a.author||'').localeCompare(b.author||''):sort==='newest'?(b.added||0)-(a.added||0):(a.title||'').localeCompare(b.title||''));
  $('count').textContent=books.length;
@@ -113,6 +121,15 @@ function renderInsights(){
  '<article class="insight-panel"><h3>Books finished · last six months</h3><p class="muted-copy">Based on finish dates saved in your catalogue.</p><div class="month-chart">'+bars+'</div></article>'+
  '<p class="data-footnote">'+datedRead+' of '+read+' books marked Read have a finish date. Older books without a recorded date are included in your totals, but not in the monthly chart.</p>';
 }
+function renderShelves(){
+ const root=$('shelvesContent');if(!root)return;
+ const groups=new Map();
+ books.forEach(book=>parseShelfNames(book.shelves).forEach(name=>{if(!groups.has(name))groups.set(name,[]);groups.get(name).push(book)}));
+ const names=[...groups.keys()].sort((a,b)=>a.localeCompare(b));
+ if(!names.length){root.innerHTML='<div class="journey-empty"><strong>Your shelves are ready to be created.</strong><p>Edit any book and enter one or more names in Custom shelves, separated by commas. Your shelves will appear here automatically.</p></div>';return}
+ root.innerHTML='<div class="shelf-grid">'+names.map(name=>'<button type="button" class="shelf-card" data-shelf="'+esc(name)+'"><span class="shelf-symbol">▤</span><strong>'+esc(name)+'</strong><span>'+groups.get(name).length+' '+(groups.get(name).length===1?'book':'books')+'</span></button>').join('')+'</div>';
+ root.querySelectorAll('[data-shelf]').forEach(button=>button.addEventListener('click',()=>{activeShelf=button.dataset.shelf;$('shelfFilter').value=activeShelf;document.querySelector('.page-nav [data-page="library"]').click()}));
+}
 function renderJourney(){
  const root=$('journeyContent');if(!root)return;
  const events=[];
@@ -141,6 +158,7 @@ document.querySelectorAll('.page-nav button').forEach(button=>button.addEventLis
   const active=panel.id===currentPage+'Page';panel.hidden=!active;panel.classList.toggle('active',active);
  });
  if(currentPage==='library')render();
+ if(currentPage==='shelves')renderShelves();
  window.scrollTo({top:0,behavior:'smooth'});
 }));
 
@@ -153,6 +171,7 @@ function openForm(b={}){
  $('bookForm').reset();$('bookId').value=b.id||'';
  $('formHeading').textContent=b.id?'Edit book':'Add a book';
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])$(k).value=b[k]||'';
+ $('customShelves').value=Array.isArray(b.shelves)?b.shelves.join(', '):(b.shelves||'');
  $('bookFormat').value=b.format||'Paperback';
  $('readingStatus').value=b.status||'To Read';
  $('bookRating').value=b.rating||'';
@@ -164,6 +183,7 @@ $('bookForm').addEventListener('submit',e=>{
  e.preventDefault();if(storageProblem){alert('Saving is paused because the saved library could not be read safely.');return}const id=$('bookId').value,old=books.find(b=>b.id===id)||{};
  const b={...old,id:id||crypto.randomUUID(),added:old.added||Date.now()};
  for(const k of ['title','author','description','genre','year','publisher','isbn','notes'])b[k]=$(k).value.trim();
+ b.shelves=parseShelfNames($('customShelves').value);
  const newStatus=$('readingStatus').value,oldStatus=old.status||'To Read';
  b.format=$('bookFormat').value||'Paperback';
  if(newStatus==='Read'){b.rating=$('bookRating').value?Number($('bookRating').value):null;}else if(oldStatus!=='Read'){b.rating=null;}
@@ -177,7 +197,7 @@ $('bookForm').addEventListener('submit',e=>{
 });
 $('addBtn').onclick=()=>openForm();$('cancelEdit').onclick=()=>$('editDialog').close();
 $('readingStatus').addEventListener('change',()=>{$('ratingField').hidden=$('readingStatus').value!=='Read'});
-$('search').oninput=render;$('sort').onchange=render;$('genreFilter').onchange=render;
+$('search').oninput=render;$('sort').onchange=render;$('genreFilter').onchange=render;$('shelfFilter').onchange=()=>{activeShelf=$('shelfFilter').value;render()};
 document.querySelectorAll('.bottom-nav button').forEach(n=>n.onclick=()=>{currentLibraryView=n.dataset.view;render();window.scrollTo({top:0,behavior:'smooth'})});
 const libraryViews=['all','To Read','Reading','Read','To Buy'];
 let viewSwipeStart=null,viewSwipeLocked=false;
@@ -199,8 +219,9 @@ document.addEventListener('touchcancel',()=>{viewSwipeStart=null;viewSwipeLocked
 $('viewBtn').onclick=()=>{view=view==='grid'?'list':'grid';$('viewBtn').textContent=view==='grid'?'☷ List view':'▦ Grid view';render()};
 function showBookDetails(b){
  const searchTerms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'',q=encodeURIComponent(b.isbn||searchTerms);
+ const shelfInfo=parseShelfNames(b.shelves).length?`<p><strong>Custom shelves:</strong> ${parseShelfNames(b.shelves).map(esc).join(' · ')}</p>`:'';
  const priceLinks=(b.status||'To Read')==='To Buy'?`<div class="field"><strong>Find this book online</strong><p class="note">Search these shops for current listings and prices. Prices and postage are checked on the shop websites.</p><div class="toolbar"><a class="filebtn" href="https://www.amazon.co.uk/s?k=${q}" target="_blank" rel="noopener">Amazon</a><a class="filebtn" href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(searchTerms||b.isbn||'')}" target="_blank" rel="noopener">AbeBooks</a><a class="filebtn" href="https://www.worldofbooks.com/en-gb/search?q=${q}" target="_blank" rel="noopener">World of Books</a></div></div>`:'';
- $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p><p><strong>Format:</strong> ${esc(b.format||'Paperback')}</p>${b.status==='Read'&&b.rating?`<p><strong>Your rating:</strong> <span class="rating-stars">${'★'.repeat(Number(b.rating))}${'☆'.repeat(5-Number(b.rating))}</span></p>`:''}${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
+ $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p><p><strong>Format:</strong> ${esc(b.format||'Paperback')}</p>${b.status==='Read'&&b.rating?`<p><strong>Your rating:</strong> <span class="rating-stars">${'★'.repeat(Number(b.rating))}${'☆'.repeat(5-Number(b.rating))}</span></p>`:''}${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}${shelfInfo}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
  $('detailDialog').showModal();$('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};
  $('deleteBook').onclick=()=>{lastDeletedBook={...b};books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save();showUndoToast()};

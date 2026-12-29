@@ -80,7 +80,7 @@ function render(){
   const terms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
   const search=encodeURIComponent(b.isbn||terms);
   const shops=isToBuy?`<div class="book-shop-links"><a href="https://www.amazon.co.uk/s?k=${search}" target="_blank" rel="noopener">Amazon</a><a href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(terms)}" target="_blank" rel="noopener">AbeBooks</a><a href="https://www.worldofbooks.com/en-gb/search?q=${search}" target="_blank" rel="noopener">World of Books</a></div>`:'';
-  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><div class="book-tags"><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span><span class="status-pill format-pill">${esc(b.format||'Paperback')}</span></div>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}${b.status==='Read'?`<div class="rating-stars card-rating" aria-label="${b.rating?b.rating+' out of 5 stars':'Not yet rated'}">${'★'.repeat(safeRating(b.rating))}${'☆'.repeat(5-safeRating(b.rating))}</div>`:''}</div>`;
+  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><div class="book-tags"><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span><span class="status-pill format-pill">${esc(b.format||'Paperback')}</span></div>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}${b.status==='Read'?`<div class="rating-stars card-rating" aria-label="${safeRating(b.rating)?safeRating(b.rating)+' out of 5 stars':'Not yet rated'}">${'★'.repeat(safeRating(b.rating))}${'☆'.repeat(5-safeRating(b.rating))}</div>`:''}</div>`;
   const img=card.querySelector('img');
   if(img)img.onerror=()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:b.title||'Cover unavailable'}))};
   root.append(card);
@@ -165,7 +165,7 @@ function renderAnnualReview(){
  });
  const favouriteGenre=[...genreCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
  const mostReadAuthor=[...authorCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
- const favourite=finished.filter(b=>safeRating(b.rating)>0).sort((a,b)=>Number(b.rating)-Number(a.rating))[0];
+ const favourite=finished.filter(b=>safeRating(b.rating)>0).sort((a,b)=>safeRating(b.rating)-safeRating(a.rating))[0];
  const monthCounts=Array(12).fill(0);finished.forEach(b=>{const d=safeDate(b.finishedAt);if(d)monthCounts[d.getMonth()]++});
  const busiest=Math.max(0,...monthCounts),busiestMonth=busiest?new Date(year,monthCounts.indexOf(busiest),1).toLocaleDateString(undefined,{month:'long'}):'—';
  const safeTitle=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

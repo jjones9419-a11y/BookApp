@@ -30,7 +30,7 @@ try{
  }
 }catch(e){storageProblem=e;books=[];}
 let view='list',stream=null,detector=null,scanActive=false,currentLibraryView='all',currentPage='library',activeShelf='all';
-let lastDeletedBook=null,undoTimer=null,longPressTimer=null,longPressTriggered=false,pressedCard=null,swipeStartX=0,swipeStartY=0;
+let lastDeletedBook=null,undoTimer=null,longPressTimer=null,longPressTriggered=false,pressedCard=null,swipeStartX=0,swipeStartY=0,updatingBookId=null;
 const save=()=>{
  if(storageProblem){alert('Your saved library could not be read safely. Saving is paused to protect your data. Please export or recover a backup before making changes.');return}
  try{
@@ -313,9 +313,10 @@ function showBookDetails(b){
  const searchTerms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'',q=encodeURIComponent(b.isbn||searchTerms);
  const shelfInfo=parseShelfNames(b.shelves).length?`<p><strong>Custom shelves:</strong> ${parseShelfNames(b.shelves).map(esc).join(' · ')}</p>`:'';
  const priceLinks=(b.status||'To Read')==='To Buy'?`<div class="field"><strong>Find this book online</strong><p class="note">Search these shops for current listings and prices. Prices and postage are checked on the shop websites.</p><div class="toolbar"><a class="filebtn" href="https://www.amazon.co.uk/s?k=${q}" target="_blank" rel="noopener">Amazon</a><a class="filebtn" href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(searchTerms||b.isbn||'')}" target="_blank" rel="noopener">AbeBooks</a><a class="filebtn" href="https://www.worldofbooks.com/en-gb/search?q=${q}" target="_blank" rel="noopener">World of Books</a></div></div>`:'';
- $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p><p><strong>Format:</strong> ${esc(b.format||'Paperback')}</p>${b.status==='Read'&&b.rating?`<p><strong>Your rating:</strong> <span class="rating-stars">${'★'.repeat(safeRating(b.rating))}${'☆'.repeat(5-safeRating(b.rating))}</span></p>`:''}${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}${shelfInfo}${b.seriesName?`<p><strong>Series:</strong> ${esc(b.seriesName)}${b.seriesNumber?' · Book '+esc(b.seriesNumber):''}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
+ $('detailContent').innerHTML=`<h2>${esc(b.title)}</h2><p><strong>${esc(b.author||'Author unknown')}</strong></p><p><strong>Reading status:</strong> ${esc(b.status||'To Read')}</p><p><strong>Format:</strong> ${esc(b.format||'Paperback')}</p>${b.status==='Read'&&b.rating?`<p><strong>Your rating:</strong> <span class="rating-stars">${'★'.repeat(safeRating(b.rating))}${'☆'.repeat(5-safeRating(b.rating))}</span></p>`:''}${b.startedAt?`<p><strong>Started:</strong> ${esc(b.startedAt)}</p>`:''}${b.finishedAt?`<p><strong>Finished:</strong> ${esc(b.finishedAt)}</p>`:''}${b.description?`<p>${esc(b.description)}</p>`:''}${shelfInfo}${b.seriesName?`<p><strong>Series:</strong> ${esc(b.seriesName)}${b.seriesNumber?' · Book '+esc(b.seriesNumber):''}</p>`:''}<p class="note">${[b.genre,b.year,b.publisher,b.isbn].filter(Boolean).map(esc).join(' · ')}</p>${b.notes?`<p><strong>My notes:</strong><br>${esc(b.notes)}</p>`:''}${priceLinks}<div class="modal-actions"><button class="secondary" id="detailScan">▦ Scan barcode / update details</button><button class="secondary" id="deleteBook">Delete</button><button id="detailEdit">Edit</button><button class="secondary" id="closeDetail">Close</button></div>`;
  $('detailDialog').showModal();$('closeDetail').onclick=()=>$('detailDialog').close();
  $('detailEdit').onclick=()=>{$('detailDialog').close();openForm(b)};
+ $('detailScan').onclick=()=>{updatingBookId=b.id;$('detailDialog').close();startScanner()};
  $('deleteBook').onclick=()=>{lastDeletedBook={...b};books=books.filter(x=>x.id!==b.id);$('detailDialog').close();save();showUndoToast()};
 }
 function showUndoToast(){
@@ -374,6 +375,25 @@ async function lookup(isbn){
   }catch(err){console.warn('Open Library lookup failed:',err)}
  }
  stopScanner();$('scanDialog').close();
+ if(updatingBookId){
+  const existing=books.find(b=>b.id===updatingBookId);updatingBookId=null;
+  if(!existing){$('scanStatus').textContent='That book is no longer in your library.';return}
+  existing.isbn=isbn;
+  if(found){
+   if(!existing.cover&&found.cover)existing.cover=found.cover;
+   else if(!existing.cover)existing.cover=coverUrl(isbn);
+   ['description','genre','year','publisher'].forEach(key=>{if(!existing[key]&&found[key])existing[key]=found[key]});
+   if(!existing.title&&found.title)existing.title=found.title;
+   if(!existing.author&&found.author)existing.author=found.author;
+   save();showBookDetails(existing);
+   alert('Book details updated. Your reading status, dates, ratings, shelves and notes have been kept.');
+  }else{
+   if(!existing.cover)existing.cover=coverUrl(isbn);
+   save();showBookDetails(existing);
+   alert('The ISBN has been saved. Automatic details were not found, but the app will try the cover database using that ISBN.');
+  }
+  return;
+ }
  if(found&&found.title){if(!found.cover)found.cover=coverUrl(isbn);openForm(found);return}
  openForm({isbn,cover:coverUrl(isbn)});
  alert('No automatic book details were found. The ISBN has been kept. You can enter the title and save it; the app will still try to show a cover using the ISBN.');

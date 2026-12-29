@@ -80,7 +80,7 @@ function render(){
   const terms=[b.title,b.author].filter(Boolean).join(' ')||b.isbn||'';
   const search=encodeURIComponent(b.isbn||terms);
   const shops=isToBuy?`<div class="book-shop-links"><a href="https://www.amazon.co.uk/s?k=${search}" target="_blank" rel="noopener">Amazon</a><a href="https://www.abebooks.co.uk/servlet/SearchResults?kn=${encodeURIComponent(terms)}" target="_blank" rel="noopener">AbeBooks</a><a href="https://www.worldofbooks.com/en-gb/search?q=${search}" target="_blank" rel="noopener">World of Books</a></div>`:'';
-  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><div class="book-tags"><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span><span class="status-pill format-pill">${esc(b.format||'Paperback')}</span></div>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}${b.status==='Read'?`<div class="rating-stars card-rating" aria-label="${b.rating?b.rating+' out of 5 stars':'Not yet rated'}">${'★'.repeat(Number(b.rating)||0)}${'☆'.repeat(5-(Number(b.rating)||0))}</div>`:''}</div>`;
+  card.innerHTML=`<div class="cover">${cover}</div><div class="info"><div class="title">${esc(b.title)}</div><div class="author">${esc(b.author||'Author unknown')}</div><div class="book-tags"><span class="status-pill ${(b.status||'To Read')==='Read'?'read':(b.status||'To Read')==='Reading'?'reading':isToBuy?'tobuy':''}">${esc(b.status||'To Read')}</span><span class="status-pill format-pill">${esc(b.format||'Paperback')}</span></div>${isToBuy?shops:(b.genre?`<div class="genre">${esc(b.genre)}</div>`:'')}${b.status==='Read'?`<div class="rating-stars card-rating" aria-label="${b.rating?b.rating+' out of 5 stars':'Not yet rated'}">${'★'.repeat(safeRating(b.rating))}${'☆'.repeat(5-safeRating(b.rating))}</div>`:''}</div>`;
   const img=card.querySelector('img');
   if(img)img.onerror=()=>{img.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:b.title||'Cover unavailable'}))};
   root.append(card);
@@ -89,11 +89,13 @@ function render(){
 
 function safeDate(value){
  if(!value)return null;
- const match=String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+ const match=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
  if(!match)return null;
- const date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
- return Number.isNaN(date.getTime())?null:date;
+ const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+ const date=new Date(year,month-1,day);
+ return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day?date:null;
 }
+function safeRating(value){const rating=Number(value);return Number.isInteger(rating)&&rating>=1&&rating<=5?rating:0}
 function dateLabel(date){
  return date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 }
@@ -108,8 +110,8 @@ function renderInsights(){
  const reading=books.filter(b=>b.status==='Reading').length;
  const toRead=books.filter(b=>(b.status||'To Read')==='To Read').length;
  const toBuy=books.filter(b=>b.status==='To Buy').length;
- const rated=books.filter(b=>b.status==='Read'&&Number(b.rating)>0);
- const average=rated.length?(rated.reduce((sum,b)=>sum+Number(b.rating),0)/rated.length).toFixed(1):'—';
+ const rated=books.filter(b=>b.status==='Read'&&safeRating(b.rating)>0);
+ const average=rated.length?(rated.reduce((sum,b)=>sum+safeRating(b.rating),0)/rated.length).toFixed(1):'—';
  const now=new Date(),months=[];
  for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({year:d.getFullYear(),month:d.getMonth(),label:d.toLocaleDateString(undefined,{month:'short'}),count:0})}
  let datedRead=0;
@@ -130,7 +132,7 @@ function renderInsights(){
  });
  const topGenre=[...topGenreCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
  const topAuthor=[...topAuthorCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
- const topRated=rated.slice().sort((a,b)=>Number(b.rating)-Number(a.rating))[0];
+ const topRated=rated.slice().sort((a,b)=>safeRating(b.rating)-safeRating(a.rating))[0];
  root.innerHTML='<div class="stats-grid">'+
  '<article class="stat-card"><span>Total collection</span><strong>'+total+'</strong></article>'+
  '<article class="stat-card"><span>Books finished</span><strong>'+read+'</strong></article>'+
@@ -140,7 +142,7 @@ function renderInsights(){
  '<article class="stat-card"><span>Average rating</span><strong>'+average+(average==='—'?'':' / 5')+'</strong><small>'+rated.length+' rated books</small></article></div>'+
  '<article class="insight-panel goal-panel"><div class="panel-heading"><div><h3>Annual reading goal</h3><p class="muted-copy">Books finished this calendar year, using recorded finish dates.</p></div></div><div class="goal-progress"><strong id="goalCount">'+yearReadCount+'</strong><span>of '+goal+' books</span></div><div class="goal-track"><span style="width:'+Math.min(100,yearReadCount/goal*100)+'%"></span></div><div class="goal-controls"><label for="goalTarget">My target</label><input id="goalTarget" type="number" min="1" max="500" value="'+goal+'"><button type="button" id="saveGoal">Save goal</button><span id="goalMessage" role="status"></span></div></article>'+
  '<article class="insight-panel"><h3>Books finished · last six months</h3><p class="muted-copy">Based on finish dates saved in your catalogue.</p><div class="month-chart">'+bars+'</div></article>'+
- '<article class="insight-panel taste-panel"><h3>Your reading taste</h3><p class="muted-copy">Based on books currently marked Read.</p><div class="taste-grid"><div><span>Most-read genre</span><strong>'+(topGenre?esc(topGenre[0])+' · '+topGenre[1]:'Not enough data')+'</strong></div><div><span>Most-read author</span><strong>'+(topAuthor?esc(topAuthor[0])+' · '+topAuthor[1]:'Not enough data')+'</strong></div><div><span>Highest-rated book</span><strong>'+(topRated?esc(topRated.title)+' · '+Number(topRated.rating)+'/5':'No rated books yet')+'</strong></div></div></article>'+
+ '<article class="insight-panel taste-panel"><h3>Your reading taste</h3><p class="muted-copy">Based on books currently marked Read.</p><div class="taste-grid"><div><span>Most-read genre</span><strong>'+(topGenre?esc(topGenre[0])+' · '+topGenre[1]:'Not enough data')+'</strong></div><div><span>Most-read author</span><strong>'+(topAuthor?esc(topAuthor[0])+' · '+topAuthor[1]:'Not enough data')+'</strong></div><div><span>Highest-rated book</span><strong>'+(topRated?esc(topRated.title)+' · '+safeRating(topRated.rating)+'/5':'No rated books yet')+'</strong></div></div></article>'+
  '<article class="insight-panel annual-panel"><div class="panel-heading"><div><h3>Your annual reading review</h3><p class="muted-copy">A snapshot of a year in books.</p></div><select id="reviewYear" aria-label="Choose review year">'+yearOptions+'</select></div><div id="annualReview"></div></article>'+
  '<p class="data-footnote">'+datedRead+' of '+read+' books marked Read have a finish date. Older books without a recorded date are included in your totals, but not in date-based charts or reviews.</p>';
  $('saveGoal').onclick=()=>{
@@ -163,7 +165,7 @@ function renderAnnualReview(){
  });
  const favouriteGenre=[...genreCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
  const mostReadAuthor=[...authorCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
- const favourite=finished.filter(b=>Number(b.rating)>0).sort((a,b)=>Number(b.rating)-Number(a.rating))[0];
+ const favourite=finished.filter(b=>safeRating(b.rating)>0).sort((a,b)=>Number(b.rating)-Number(a.rating))[0];
  const monthCounts=Array(12).fill(0);finished.forEach(b=>{const d=safeDate(b.finishedAt);if(d)monthCounts[d.getMonth()]++});
  const busiest=Math.max(0,...monthCounts),busiestMonth=busiest?new Date(year,monthCounts.indexOf(busiest),1).toLocaleDateString(undefined,{month:'long'}):'—';
  const safeTitle=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -171,7 +173,7 @@ function renderAnnualReview(){
  '<div class="review-highlights">'+
  '<p><span>Most-read genre</span><strong>'+(favouriteGenre?safeTitle(favouriteGenre[0])+' ('+favouriteGenre[1]+')':'Not enough dated books yet')+'</strong></p>'+
  '<p><span>Most-read author</span><strong>'+(mostReadAuthor?safeTitle(mostReadAuthor[0])+' ('+mostReadAuthor[1]+')':'Not enough dated books yet')+'</strong></p>'+
- '<p><span>Highest-rated read</span><strong>'+(favourite?safeTitle(favourite.title)+' · '+Number(favourite.rating)+'/5':'No rated books with a finish date')+'</strong></p></div>'+
+ '<p><span>Highest-rated read</span><strong>'+(favourite?safeTitle(favourite.title)+' · '+safeRating(favourite.rating)+'/5':'No rated books with a finish date')+'</strong></p></div>'+
  '<p class="data-footnote">This review uses finish dates recorded for '+year+' only. It does not assume dates for books without them.</p>';
 }
 function renderShelves(){

@@ -457,7 +457,7 @@ dialog#scanDialog input{
 :root[data-theme="dark"] .month-bar-wrap{background:#343a34}
 @media(max-width:600px){.page-nav{padding:10px 13px 0;gap:3px}.page-nav button{flex:1;padding:9px 5px;font-size:11px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{min-height:90px;padding:13px}.stat-card strong{font-size:25px}.month-chart{gap:6px}}
 
-body[data-page="insights"] .bottom-nav,body[data-page="journey"] .bottom-nav,body[data-page="shelves"] .bottom-nav{display:none}
+body[data-page="insights"] .bottom-nav,body[data-page="journey"] .bottom-nav,body[data-page="shelves"] .bottom-nav,body[data-page="series"] .bottom-nav{display:none}
 
 /* Version 28: custom shelf cards and filter */
 .shelf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:11px}
@@ -507,3 +507,9 @@ body[data-page="insights"] .bottom-nav,body[data-page="journey"] .bottom-nav,bod
 .taste-grid strong{font-size:12px;overflow-wrap:anywhere}
 :root[data-theme="dark"] .taste-grid div{background:#343a34}
 @media(max-width:520px){.taste-grid{grid-template-columns:1fr 1fr}.taste-grid div:last-child{grid-column:1/-1}}
+
+/* Book discovery */
+.discover-message{min-height:0;margin:0;color:var(--muted);font-size:11px}
+.discover-message:empty{display:none}
+#discoverBtn{border-color:var(--line)}
+@media(max-width:600px){#discoverBtn{flex:1 1 100%}}

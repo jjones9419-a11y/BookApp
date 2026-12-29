@@ -4,13 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f5ef">
-<title>Library</title><!-- Version 24: keyboard form layout and cache refresh -->
+<title>Library</title><!-- Version 27: reading insights and journey -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <header><div class="head"><div class="head-left"><h1>Library</h1></div><div class="count-box"><span id="count" aria-live="polite">0</span><div class="count-caption">Books</div></div></div></header>
+<nav class="page-nav" aria-label="Main sections">
+ <button type="button" class="active" data-page="library">Library</button>
+ <button type="button" data-page="insights">Insights</button>
+ <button type="button" data-page="journey">Reading journey</button>
+</nav>
 <nav class="bottom-nav" aria-label="Quick library navigation">
  <button class="active" data-view="all" aria-label="Home"><span class="bottom-icon">⌂</span><span>Home</span></button>
  <button data-view="To Read" aria-label="To Read"><span class="bottom-icon">○</span><span>To Read</span></button>
@@ -19,6 +24,7 @@
  <button data-view="To Buy" aria-label="To Buy"><span class="bottom-icon">＋</span><span>To Buy</span></button>
 </nav>
 <main>
+<section id="libraryPage" class="page-panel active">
 <section class="workspace">
 <div class="toolbar">
 <button id="scanBtn">▦ Scan barcode</button><button id="addBtn" class="secondary">＋ Add manually</button>
@@ -37,6 +43,14 @@
 </div>
 <div id="dataNotice" hidden style="margin:12px 0;padding:12px 14px;border:1px solid #d9b18f;border-radius:10px;background:#fff4e8;color:#704b32;font-size:13px"></div>
 <div id="books" class="grid"></div>
+</section>
+<section id="insightsPage" class="page-panel" hidden>
+ <div class="page-heading"><p class="eyebrow">Your reading, in numbers</p><h2>Reading insights</h2><p class="page-intro">A picture of your collection and the books you have finished.</p></div>
+ <div id="insightsContent"></div>
+</section>
+<section id="journeyPage" class="page-panel" hidden>
+ <div class="page-heading"><p class="eyebrow">A record of your reading life</p><h2>Reading journey</h2><p class="page-intro">Books you have started and finished, in date order.</p></div>
+ <div id="journeyContent"></div>
 </section>
 <footer>Saved on this device. Export a backup regularly to keep a copy safe.</footer>
 </main>

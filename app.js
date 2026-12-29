@@ -119,6 +119,17 @@ function renderInsights(){
  const years=[...new Set([now.getFullYear(),...books.map(b=>safeDate(b.finishedAt)?.getFullYear()).filter(Boolean)])].sort((a,b)=>b-a);
  const yearOptions=years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
  const goal=readGoal();
+ const readBooks=books.filter(b=>b.status==='Read');
+ const topGenreCounts=new Map(),topAuthorCounts=new Map();
+ readBooks.forEach(b=>{
+  const genre=String(b.genre||'Uncategorised').split(/[,;|]/)[0].trim()||'Uncategorised';
+  const author=String(b.author||'Unknown author').trim();
+  topGenreCounts.set(genre,(topGenreCounts.get(genre)||0)+1);
+  topAuthorCounts.set(author,(topAuthorCounts.get(author)||0)+1);
+ });
+ const topGenre=[...topGenreCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
+ const topAuthor=[...topAuthorCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
+ const topRated=rated.slice().sort((a,b)=>Number(b.rating)-Number(a.rating))[0];
  root.innerHTML='<div class="stats-grid">'+
  '<article class="stat-card"><span>Total collection</span><strong>'+total+'</strong></article>'+
  '<article class="stat-card"><span>Books finished</span><strong>'+read+'</strong></article>'+
@@ -128,6 +139,7 @@ function renderInsights(){
  '<article class="stat-card"><span>Average rating</span><strong>'+average+(average==='—'?'':' / 5')+'</strong><small>'+rated.length+' rated books</small></article></div>'+
  '<article class="insight-panel goal-panel"><div class="panel-heading"><div><h3>Annual reading goal</h3><p class="muted-copy">Books finished this calendar year, using recorded finish dates.</p></div></div><div class="goal-progress"><strong id="goalCount">'+months.filter(m=>m.year===now.getFullYear()).reduce((n,m)=>n+m.count,0)+'</strong><span>of '+goal+' books</span></div><div class="goal-track"><span style="width:'+Math.min(100,months.filter(m=>m.year===now.getFullYear()).reduce((n,m)=>n+m.count,0)/goal*100)+'%"></span></div><div class="goal-controls"><label for="goalTarget">My target</label><input id="goalTarget" type="number" min="1" max="500" value="'+goal+'"><button type="button" id="saveGoal">Save goal</button><span id="goalMessage" role="status"></span></div></article>'+
  '<article class="insight-panel"><h3>Books finished · last six months</h3><p class="muted-copy">Based on finish dates saved in your catalogue.</p><div class="month-chart">'+bars+'</div></article>'+
+ '<article class="insight-panel taste-panel"><h3>Your reading taste</h3><p class="muted-copy">Based on books currently marked Read.</p><div class="taste-grid"><div><span>Most-read genre</span><strong>'+(topGenre?esc(topGenre[0])+' · '+topGenre[1]:'Not enough data')+'</strong></div><div><span>Most-read author</span><strong>'+(topAuthor?esc(topAuthor[0])+' · '+topAuthor[1]:'Not enough data')+'</strong></div><div><span>Highest-rated book</span><strong>'+(topRated?esc(topRated.title)+' · '+Number(topRated.rating)+'/5':'No rated books yet')+'</strong></div></div></article>'+
  '<article class="insight-panel annual-panel"><div class="panel-heading"><div><h3>Your annual reading review</h3><p class="muted-copy">A snapshot of a year in books.</p></div><select id="reviewYear" aria-label="Choose review year">'+yearOptions+'</select></div><div id="annualReview"></div></article>'+
  '<p class="data-footnote">'+datedRead+' of '+read+' books marked Read have a finish date. Older books without a recorded date are included in your totals, but not in date-based charts or reviews.</p>';
  $('saveGoal').onclick=()=>{

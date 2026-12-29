@@ -490,3 +490,12 @@ body[data-page="insights"] .bottom-nav,body[data-page="journey"] .bottom-nav,bod
 .review-highlights p strong{font-size:12px;overflow-wrap:anywhere}
 :root[data-theme="dark"] .review-stats div{background:#343a34}
 @media(max-width:420px){.review-stats{gap:6px}.review-stats div{padding:9px}.review-stats strong{font-size:18px}.review-highlights{grid-template-columns:1fr}}
+
+/* Version 30: series and collection panels */
+.series-panel{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:16px;margin:0 0 12px}
+.series-panel h3{font:600 19px/1.2 Georgia,serif;margin:0}
+.series-panel ol{padding-left:23px;margin:13px 0 0}
+.series-panel li{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.series-panel li:last-child{border-bottom:0}
+.series-panel li em{float:right;color:var(--muted);font-size:10px;font-style:normal;margin-left:10px}
+:root[data-theme="dark"] .series-panel{background:#282d29;border-color:#454c45}

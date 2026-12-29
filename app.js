@@ -177,7 +177,7 @@ function renderSeries(){
  const names=[...groups.keys()].sort((a,b)=>a.localeCompare(b));
  if(!names.length){root.innerHTML='<div class="journey-empty"><strong>No series added yet.</strong><p>Edit a book and fill in Series / collection. Add a book number if you want to keep volumes in order.</p></div>';return}
  root.innerHTML=names.map(name=>{
-  const items=groups.get(name).sort((a,b)=>{const x=Number(a.seriesNumber),y=Number(b.seriesNumber);if(Number.isFinite(x)&&Number.isFinite(y)&&x!==y)return x-y;if(Number.isFinite(x)&&!Number.isFinite(y))return -1;if(!Number.isFinite(x)&&Number.isFinite(y))return 1;return String(a.title||'').localeCompare(String(b.title||''))});
+  const items=groups.get(name).sort((a,b)=>{const x=String(a.seriesNumber||'').trim()?Number(a.seriesNumber):NaN,y=String(b.seriesNumber||'').trim()?Number(b.seriesNumber):NaN;if(Number.isFinite(x)&&Number.isFinite(y)&&x!==y)return x-y;if(Number.isFinite(x)&&!Number.isFinite(y))return -1;if(!Number.isFinite(x)&&Number.isFinite(y))return 1;return String(a.title||'').localeCompare(String(b.title||''))});
   return '<article class="series-panel"><h3>'+esc(name)+'</h3><p class="muted-copy">'+items.length+' '+(items.length===1?'book':'books')+'</p><ol>'+items.map(b=>'<li><span>'+(b.seriesNumber?'Book '+esc(b.seriesNumber)+' · ':'')+esc(b.title||'Untitled book')+'</span><em>'+esc(b.status||'To Read')+'</em></li>').join('')+'</ol></article>';
  }).join('');
 }

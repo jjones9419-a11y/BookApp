@@ -417,3 +417,107 @@ dialog#scanDialog input{
   max-width:calc(100vw - 32px)!important;
  }
 }
+
+/* Version 27: reading insights and journey */
+.page-nav{max-width:1120px;margin:0 auto;padding:13px 22px 0;display:flex;gap:7px;background:var(--paper)}
+.page-nav button{border:1px solid transparent;background:transparent;color:var(--muted);padding:9px 13px;border-radius:9px;font-size:12px}
+.page-nav button.active{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.page-panel[hidden]{display:none!important}
+.page-heading{margin:10px 0 22px}
+.page-heading .eyebrow{margin:0 0 6px;color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.page-heading h2{margin:0;font:560 clamp(26px,4vw,34px)/1.12 Georgia,serif;letter-spacing:-.035em}
+.page-intro,.muted-copy{color:var(--muted);font-size:13px;margin:8px 0 0}
+.stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:15px}
+.stat-card,.insight-panel,.journey-empty{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:16px}
+.stat-card{display:flex;flex-direction:column;gap:8px;min-height:100px}
+.stat-card span{font-size:11px;color:var(--muted);font-weight:650}
+.stat-card strong{font:600 27px/1 Georgia,serif;color:var(--ink)}
+.stat-card small{font-size:10px;color:var(--muted)}
+.insight-panel h3,.timeline-month h3{font:600 18px/1.2 Georgia,serif;margin:0}
+.month-chart{height:155px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;margin-top:18px}
+.month-column{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;font-size:11px;color:var(--muted)}
+.month-bar-wrap{height:100px;width:min(34px,75%);display:flex;align-items:flex-end;background:var(--paper);border-radius:7px;overflow:hidden}
+.month-bar{width:100%;min-height:3px;background:var(--olive);border-radius:6px 6px 0 0}
+.month-column strong{font-size:11px;color:var(--ink)}
+.data-footnote{font-size:11px;line-height:1.5;color:var(--muted);margin:13px 2px}
+.timeline{max-width:760px}
+.timeline-month{margin:0 0 25px}
+.timeline-month h3{margin-bottom:12px}
+.timeline-events{border-left:1px solid var(--line);margin-left:7px;padding-left:19px;display:grid;gap:15px}
+.timeline-event{position:relative;display:flex;gap:12px;align-items:flex-start}
+.timeline-dot{position:absolute;left:-24px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--paper)}
+.timeline-event div{display:grid;gap:3px}
+.timeline-event time,.timeline-event div span{font-size:11px;color:var(--muted)}
+.timeline-event strong{font-size:14px;font-weight:650}
+.journey-empty{text-align:center;padding:35px 20px;color:var(--muted)}
+.journey-empty strong{display:block;color:var(--ink);font:600 21px Georgia,serif}
+.journey-empty p{font-size:13px;max-width:430px;margin:9px auto 0}
+:root[data-theme="dark"] .page-nav{background:#1b1e1b}
+:root[data-theme="dark"] .page-nav button.active,:root[data-theme="dark"] .stat-card,:root[data-theme="dark"] .insight-panel,:root[data-theme="dark"] .journey-empty{background:#282d29!important;border-color:#454c45!important;color:var(--ink)}
+:root[data-theme="dark"] .month-bar-wrap{background:#343a34}
+@media(max-width:600px){.page-nav{padding:10px 13px 0;gap:3px}.page-nav button{flex:1;padding:9px 5px;font-size:11px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{min-height:90px;padding:13px}.stat-card strong{font-size:25px}.month-chart{gap:6px}}
+
+body[data-page="insights"] .bottom-nav,body[data-page="journey"] .bottom-nav,body[data-page="shelves"] .bottom-nav,body[data-page="series"] .bottom-nav{display:none}
+
+/* Version 28: custom shelf cards and filter */
+.shelf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:11px}
+.shelf-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:112px;padding:16px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:13px;color:var(--ink)}
+.shelf-card .shelf-symbol{font-size:20px;color:var(--accent)}
+.shelf-card strong{font:600 17px/1.2 Georgia,serif;overflow-wrap:anywhere}
+.shelf-card span:last-child{font-size:11px;color:var(--muted);font-weight:500}
+.shelf-card:active{transform:translateY(0)}
+@media(max-width:600px){.shelf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf-card{min-height:105px;padding:13px}}
+
+/* Version 29: annual goal and yearly reading review */
+.panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.panel-heading select{width:auto;max-width:115px;padding:8px 10px;font-size:12px}
+.goal-progress{display:flex;align-items:baseline;gap:7px;margin:17px 0 9px}
+.goal-progress strong{font:600 32px/1 Georgia,serif;color:var(--ink)}
+.goal-progress span{font-size:12px;color:var(--muted)}
+.goal-track{height:9px;border-radius:99px;background:var(--paper);overflow:hidden}
+.goal-track span{display:block;height:100%;border-radius:99px;background:var(--olive)}
+.goal-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
+.goal-controls label{font-size:11px;color:var(--muted);font-weight:700}
+.goal-controls input{width:76px;padding:8px 9px;font-size:12px}
+.goal-controls button{padding:8px 12px}
+.goal-controls span{font-size:11px;color:var(--muted)}
+.review-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:17px 0}
+.review-stats div{display:flex;flex-direction:column;gap:4px;padding:12px;background:var(--paper);border-radius:10px;min-width:0}
+.review-stats strong{font:600 21px/1.1 Georgia,serif;overflow-wrap:anywhere}
+.review-stats span,.review-highlights p span{font-size:10px;color:var(--muted)}
+.review-highlights{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.review-highlights p{display:flex;flex-direction:column;gap:5px;margin:0;padding:11px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.review-highlights p strong{font-size:12px;overflow-wrap:anywhere}
+:root[data-theme="dark"] .review-stats div{background:#343a34}
+@media(max-width:420px){.review-stats{gap:6px}.review-stats div{padding:9px}.review-stats strong{font-size:18px}.review-highlights{grid-template-columns:1fr}}
+
+/* Version 30: series and collection panels */
+.series-panel{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:16px;margin:0 0 12px}
+.series-panel h3{font:600 19px/1.2 Georgia,serif;margin:0}
+.series-panel ol{padding-left:23px;margin:13px 0 0}
+.series-panel li{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.series-panel li:last-child{border-bottom:0}
+.series-panel li em{float:right;color:var(--muted);font-size:10px;font-style:normal;margin-left:10px}
+:root[data-theme="dark"] .series-panel{background:#282d29;border-color:#454c45}
+
+/* Reading taste insights */
+.taste-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.taste-grid div{display:flex;flex-direction:column;gap:5px;padding:12px;background:var(--paper);border-radius:10px;min-width:0}
+.taste-grid span{font-size:10px;color:var(--muted)}
+.taste-grid strong{font-size:12px;overflow-wrap:anywhere}
+:root[data-theme="dark"] .taste-grid div{background:#343a34}
+@media(max-width:520px){.taste-grid{grid-template-columns:1fr 1fr}.taste-grid div:last-child{grid-column:1/-1}}
+
+/* Book discovery */
+.discover-message{min-height:0;margin:0;color:var(--muted);font-size:11px}
+.discover-message:empty{display:none}
+#discoverBtn{border-color:var(--line)}
+@media(max-width:600px){#discoverBtn{flex:1 1 100%}}
+
+/* Always show a designed jacket when a catalogue has no cover image. */
+.cover-art{width:100%;height:100%;box-sizing:border-box;padding:18px 15px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;color:#fff;background:linear-gradient(145deg,hsl(var(--jacket-hue) 42% 28%),hsl(calc(var(--jacket-hue) + 34) 48% 15%));position:relative;overflow:hidden}
+.cover-art:before{content:"";position:absolute;inset:8px;border:1px solid #ffffff55;pointer-events:none}
+.cover-art-rule{display:block;width:34%;height:1px;background:#ffffffa8;flex:none}
+.cover-art-rule.bottom{width:22%}
+.cover-art-title{font:600 clamp(12px,1.7vw,17px)/1.25 Georgia,serif;letter-spacing:.01em;max-width:100%;overflow-wrap:anywhere;text-shadow:0 1px 2px #0005}
+.cover-art-author{font:500 10px/1.3 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;max-width:100%;overflow-wrap:anywhere;color:#ffffffd9}

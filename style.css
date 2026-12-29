@@ -456,3 +456,5 @@ dialog#scanDialog input{
 :root[data-theme="dark"] .page-nav button.active,:root[data-theme="dark"] .stat-card,:root[data-theme="dark"] .insight-panel,:root[data-theme="dark"] .journey-empty{background:#282d29!important;border-color:#454c45!important;color:var(--ink)}
 :root[data-theme="dark"] .month-bar-wrap{background:#343a34}
 @media(max-width:600px){.page-nav{padding:10px 13px 0;gap:3px}.page-nav button{flex:1;padding:9px 5px;font-size:11px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{min-height:90px;padding:13px}.stat-card strong{font-size:25px}.month-chart{gap:6px}}
+
+body[data-page="insights"] .bottom-nav,body[data-page="journey"] .bottom-nav{display:none}

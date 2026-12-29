@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'my-book-catalogue-shell-v4';
+const CACHE_NAME = 'my-book-catalogue-shell-v5';
 
 const APP_FILES = [
   './',
@@ -23,7 +23,7 @@ self.addEventListener('activate', event => {
       .then(names => Promise.all(
         names
           .filter(name =>
-            name.startsWith('my-book-catalogue-shell-') &&
+            name.startsWith('my-book-catalogue-preview-shell-') &&
             name !== CACHE_NAME
           )
           .map(name => caches.delete(name))

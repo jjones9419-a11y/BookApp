@@ -359,42 +359,45 @@ $('books').addEventListener('click',e=>{
 });
 $('books').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const card=e.target.closest('.book');if(!card)return;e.preventDefault();const b=books.find(x=>x.id===card.dataset.bookId);if(b)showBookDetails(b)});
 
-// Google Books metadata first, Open Library metadata second. Cover database is tried by ISBN as a fallback.
+// Look up the scanned ISBN in both catalogues and combine the available edition details.
 async function lookup(isbn){
  isbn=String(isbn||'').replace(/[^0-9Xx]/g,'').toUpperCase();
  if(!isbn){$('scanStatus').textContent='Enter an ISBN first.';return}
- $('isbnManual').value=isbn;$('scanStatus').textContent='Looking up book details…';let found=null;
+ $('isbnManual').value=isbn;$('scanStatus').textContent='Looking up book details…';
+ const found={isbn};
  try{
   const r=await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:'+encodeURIComponent(isbn));
-  if(r.ok){const info=(await r.json()).items?.[0]?.volumeInfo;if(info)found={title:info.title||'',author:(info.authors||[]).join(', '),description:info.description||'',genre:(info.categories||[]).join(', '),year:(info.publishedDate||'').slice(0,4),publisher:info.publisher||'',isbn,cover:(info.imageLinks?.thumbnail||info.imageLinks?.smallThumbnail||'').replace('http:','https:')}}
+  if(r.ok){
+   const info=(await r.json()).items?.[0]?.volumeInfo;
+   if(info){
+    Object.assign(found,{title:info.title||'',author:(info.authors||[]).join(', '),description:info.description||'',genre:(info.categories||[]).join(', '),year:(info.publishedDate||'').slice(0,4),publisher:info.publisher||'',cover:(info.imageLinks?.thumbnail||info.imageLinks?.smallThumbnail||'').replace('http:','https:')});
+   }
+  }
  }catch(err){console.warn('Google Books lookup failed:',err)}
- if(!found){
-  try{
-   const url='https://openlibrary.org/api/books?bibkeys=ISBN:'+encodeURIComponent(isbn)+'&format=json&jscmd=data',r=await fetch(url);
-   if(r.ok){const item=(await r.json())['ISBN:'+isbn];if(item)found={title:item.title||'',author:(item.authors||[]).map(a=>a.name).filter(Boolean).join(', '),description:typeof item.notes==='string'?item.notes:(item.notes?.value||''),genre:(item.subjects||[]).slice(0,3).map(s=>s.name||s).join(', '),year:(item.publish_date||'').slice(-4),publisher:(item.publishers||[]).map(p=>p.name).filter(Boolean).join(', '),isbn,cover:item.cover?.large||item.cover?.medium||item.cover?.small||''}}
-  }catch(err){console.warn('Open Library lookup failed:',err)}
- }
+ try{
+  const url='https://openlibrary.org/api/books?bibkeys=ISBN:'+encodeURIComponent(isbn)+'&format=json&jscmd=data',r=await fetch(url);
+  if(r.ok){
+   const item=(await r.json())['ISBN:'+isbn];
+   if(item){
+    const other={title:item.title||'',author:(item.authors||[]).map(a=>a.name).filter(Boolean).join(', '),description:typeof item.notes==='string'?item.notes:(item.notes?.value||''),genre:(item.subjects||[]).slice(0,3).map(s=>s.name||s).join(', '),year:(item.publish_date||'').slice(-4),publisher:(item.publishers||[]).map(p=>p.name).filter(Boolean).join(', '),cover:item.cover?.large||item.cover?.medium||item.cover?.small||''};
+    Object.keys(other).forEach(key=>{if(!found[key]&&other[key])found[key]=other[key]});
+   }
+  }
+ }catch(err){console.warn('Open Library lookup failed:',err)}
  stopScanner();$('scanDialog').close();
  if(updatingBookId){
   const existing=books.find(b=>b.id===updatingBookId);updatingBookId=null;
-  if(!existing){$('scanStatus').textContent='That book is no longer in your library.';return}
+  if(!existing){alert('That book is no longer in your library.');return}
   existing.isbn=isbn;
-  if(found){
-   if(!existing.cover&&found.cover)existing.cover=found.cover;
-   else if(!existing.cover)existing.cover=coverUrl(isbn);
-   ['description','genre','year','publisher'].forEach(key=>{if(!existing[key]&&found[key])existing[key]=found[key]});
-   if(!existing.title&&found.title)existing.title=found.title;
-   if(!existing.author&&found.author)existing.author=found.author;
-   save();showBookDetails(existing);
-   alert('Book details updated. Your reading status, dates, ratings, shelves and notes have been kept.');
-  }else{
-   if(!existing.cover)existing.cover=coverUrl(isbn);
-   save();showBookDetails(existing);
-   alert('The ISBN has been saved. Automatic details were not found, but the app will try the cover database using that ISBN.');
-  }
+  ['title','author','description','genre','year','publisher'].forEach(key=>{if(found[key])existing[key]=found[key]});
+  if(found.cover)existing.cover=found.cover;
+  else if(!existing.cover)existing.cover=coverUrl(isbn);
+  save();showBookDetails(existing);
+  const refreshed=['title','author','description','genre','year','publisher','cover'].some(key=>Boolean(found[key]));
+  alert(refreshed?'Book details refreshed from the scanned ISBN. Your reading status, dates, ratings, shelves, series and personal notes have been kept.':'The ISBN has been saved, but neither book database returned edition details. Your existing book information has been kept.');
   return;
  }
- if(found&&found.title){if(!found.cover)found.cover=coverUrl(isbn);openForm(found);return}
+ if(found.title){if(!found.cover)found.cover=coverUrl(isbn);openForm(found);return}
  openForm({isbn,cover:coverUrl(isbn)});
  alert('No automatic book details were found. The ISBN has been kept. You can enter the title and save it; the app will still try to show a cover using the ISBN.');
 }

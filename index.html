@@ -4,13 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f5ef">
-<title>Library</title><!-- Version 24: keyboard form layout and cache refresh -->
+<title>Library</title><!-- Updated: reading insights and discovery -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 <header><div class="head"><div class="head-left"><h1>Library</h1></div><div class="count-box"><span id="count" aria-live="polite">0</span><div class="count-caption">Books</div></div></div></header>
+<nav class="page-nav" aria-label="Main sections">
+ <button type="button" class="active" data-page="library">Library</button>
+ <button type="button" data-page="insights">Insights</button>
+ <button type="button" data-page="journey">Reading journey</button>
+ <button type="button" data-page="shelves">Shelves</button>
+ <button type="button" data-page="series">Series</button>
+</nav>
 <nav class="bottom-nav" aria-label="Quick library navigation">
  <button class="active" data-view="all" aria-label="Home"><span class="bottom-icon">⌂</span><span>Home</span></button>
  <button data-view="To Read" aria-label="To Read"><span class="bottom-icon">○</span><span>To Read</span></button>
@@ -19,17 +26,19 @@
  <button data-view="To Buy" aria-label="To Buy"><span class="bottom-icon">＋</span><span>To Buy</span></button>
 </nav>
 <main>
+<section id="libraryPage" class="page-panel active">
 <section class="workspace">
 <div class="toolbar">
-<button id="scanBtn">▦ Scan barcode</button><button id="addBtn" class="secondary">＋ Add manually</button>
+<button id="scanBtn">▦ Scan barcode</button><button id="addBtn" class="secondary">＋ Add manually</button><button id="discoverBtn" class="secondary">✦ Pick my next read</button>
 <button id="viewBtn" class="secondary" aria-label="Switch view">▦ Grid view</button>
 <button id="themeBtn" class="secondary" aria-label="Toggle dark mode">☾ Dark mode</button>
 </div>
-<div class="searchrow"><input id="search" type="search" placeholder="Search title, author, ISBN or genre…" aria-label="Search books"></div>
+<p id="discoverMessage" class="discover-message" role="status" aria-live="polite"></p><div class="searchrow"><input id="search" type="search" placeholder="Search title, author, ISBN or genre…" aria-label="Search books"></div>
 <div class="toolbar"><button id="backupBtn" class="ghost">⇩ Backup</button><label class="filebtn">⇧ Restore<input id="restoreFile" type="file" accept=".json,application/json,text/json" hidden></label></div>
 <div class="filters">
 <span id="shown">Your collection</span>
 <div class="filter-controls">
+<select id="shelfFilter" aria-label="Filter by custom shelf"><option value="all">All shelves</option></select>
 <select id="genreFilter" aria-label="Filter by genre"><option value="all">All genres</option></select>
 <select id="sort" aria-label="Sort books"><option value="title">Title A–Z</option><option value="author">Author A–Z</option><option value="newest">Recently added</option></select>
 </div>
@@ -37,6 +46,23 @@
 </div>
 <div id="dataNotice" hidden style="margin:12px 0;padding:12px 14px;border:1px solid #d9b18f;border-radius:10px;background:#fff4e8;color:#704b32;font-size:13px"></div>
 <div id="books" class="grid"></div>
+</section>
+</section>
+<section id="insightsPage" class="page-panel" hidden>
+ <div class="page-heading"><p class="eyebrow">Your reading, in numbers</p><h2>Reading insights</h2><p class="page-intro">A picture of your collection and the books you have finished.</p></div>
+ <div id="insightsContent"><p class="journey-empty">Your reading statistics will appear here once this page loads.</p></div>
+</section>
+<section id="journeyPage" class="page-panel" hidden>
+ <div class="page-heading"><p class="eyebrow">A record of your reading life</p><h2>Reading journey</h2><p class="page-intro">Books you have started and finished, in date order.</p></div>
+ <div id="journeyContent"><div class="journey-empty"><strong>Your reading journey starts here.</strong><p>When you mark a book as Reading or Read, its dates will appear here.</p></div></div>
+</section>
+<section id="shelvesPage" class="page-panel" hidden>
+ <div class="page-heading"><p class="eyebrow">Organise your own way</p><h2>Custom shelves</h2><p class="page-intro">Create a shelf by adding its name to a book. A book can live on more than one shelf.</p></div>
+ <div id="shelvesContent"><div class="journey-empty"><strong>Your shelves are ready to be created.</strong><p>Edit a book and enter one or more names in Custom shelves.</p></div></div>
+</section>
+<section id="seriesPage" class="page-panel" hidden>
+ <div class="page-heading"><p class="eyebrow">Read in order</p><h2>Book series</h2><p class="page-intro">Group books by series and keep track of the volumes you own.</p></div>
+ <div id="seriesContent"><div class="journey-empty"><strong>No series added yet.</strong><p>Edit a book and fill in Series / collection.</p></div></div>
 </section>
 <footer>Saved on this device. Export a backup regularly to keep a copy safe.</footer>
 </main>
@@ -61,6 +87,8 @@
 <div class="field" id="ratingField" hidden><label for="bookRating">Your rating (only for books you've read)</label><select id="bookRating"><option value="">Not rated</option><option value="1">★☆☆☆☆</option><option value="2">★★☆☆☆</option><option value="3">★★★☆☆</option><option value="4">★★★★☆</option><option value="5">★★★★★</option></select></div>
 <div class="formgrid"><div class="field"><label for="startedAt">Date started</label><input id="startedAt" type="date"></div><div class="field"><label for="finishedAt">Date finished</label><input id="finishedAt" type="date"></div></div>
 <p class="note">Dates are filled in automatically when you change a book to Reading or Read. You can adjust them here.</p>
+<div class="formgrid"><div class="field"><label for="seriesName">Series / collection</label><input id="seriesName" maxlength="120" placeholder="e.g. Discworld"></div><div class="field"><label for="seriesNumber">Book number</label><input id="seriesNumber" inputmode="decimal" maxlength="12" placeholder="e.g. 2"></div></div>
+<div class="field"><label for="customShelves">Custom shelves</label><input id="customShelves" placeholder="e.g. Favourites, History, Book club"><p class="note">Separate shelf names with commas. You can add a book to several shelves.</p></div>
 <div class="field"><label for="notes">My notes</label><textarea id="notes" rows="2"></textarea></div>
 </div>
 <div class="modal-actions modal-footer"><button type="button" class="secondary" id="cancelEdit">Cancel</button><button type="submit">Save book</button></div>
@@ -79,6 +107,37 @@
 </div>
 </dialog>
 <dialog id="detailDialog"><div class="modal" id="detailContent"></div></dialog>
-<script src="app.js" defer></script>
+<div id="startupError" hidden style="margin:16px;padding:14px;border:1px solid #c88;border-radius:12px;background:#fff0ed;color:#542b27;font:14px/1.5 system-ui">
+ <strong>The app has hit a loading problem.</strong>
+ <p style="margin:6px 0">Please send me a screenshot of this message so I can fix the cause. Your saved library data has not been changed.</p>
+ <code id="startupErrorDetail" style="display:block;overflow-wrap:anywhere;font-size:11px"></code>
+</div>
+<script>
+function showStartupError(message){
+ var box=document.getElementById('startupError');
+ var detail=document.getElementById('startupErrorDetail');
+ if(box&&detail){box.hidden=false;detail.textContent=String(message||'Unknown loading error');}
+}
+window.addEventListener('error',function(event){showStartupError(event.message||'A script could not load.');});
+window.addEventListener('unhandledrejection',function(event){showStartupError(event.reason&&event.reason.message||event.reason||'A background task failed.');});
+</script>
+<script>
+/* Keep section navigation working even if the main app script encounters an error. */
+document.querySelectorAll('.page-nav button').forEach(function(button){
+ button.addEventListener('click',function(){
+  var page=button.getAttribute('data-page');
+  document.body.setAttribute('data-page',page);
+  document.querySelectorAll('.page-nav button').forEach(function(item){item.classList.toggle('active',item===button);});
+  document.querySelectorAll('.page-panel').forEach(function(panel){
+   var active=panel.id===page+'Page';
+   panel.hidden=!active;
+   panel.classList.toggle('active',active);
+  });
+  window.scrollTo(0,0);
+ });
+});
+</script>
+
+<script src="app.js?v=44" defer></script>
 </body>
 </html>

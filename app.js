@@ -97,6 +97,11 @@ function safeDate(value){
 function dateLabel(date){
  return date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 }
+
+const GOAL_KEY='my-book-catalogue-reading-goal-v1';
+function readGoal(){
+ try{const value=Number(localStorage.getItem(GOAL_KEY));return Number.isFinite(value)&&value>=1&&value<=500?Math.round(value):30}catch(e){return 30}
+}
 function renderInsights(){
  const root=$('insightsContent');if(!root)return;
  const total=books.length,read=books.filter(b=>b.status==='Read').length;
@@ -111,6 +116,9 @@ function renderInsights(){
  books.forEach(b=>{if(b.status==='Read'){const d=safeDate(b.finishedAt);if(d){datedRead++;const m=months.find(x=>x.year===d.getFullYear()&&x.month===d.getMonth());if(m)m.count++}}});
  const max=Math.max(1,...months.map(m=>m.count));
  const bars=months.map(m=>'<div class="month-column"><div class="month-bar-wrap"><div class="month-bar" style="height:'+Math.max(3,m.count/max*100)+'%"></div></div><strong>'+m.count+'</strong><span>'+m.label+'</span></div>').join('');
+ const years=[...new Set([now.getFullYear(),...books.map(b=>safeDate(b.finishedAt)?.getFullYear()).filter(Boolean)])].sort((a,b)=>b-a);
+ const yearOptions=years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+ const goal=readGoal();
  root.innerHTML='<div class="stats-grid">'+
  '<article class="stat-card"><span>Total collection</span><strong>'+total+'</strong></article>'+
  '<article class="stat-card"><span>Books finished</span><strong>'+read+'</strong></article>'+
@@ -118,8 +126,40 @@ function renderInsights(){
  '<article class="stat-card"><span>To read</span><strong>'+toRead+'</strong></article>'+
  '<article class="stat-card"><span>To buy</span><strong>'+toBuy+'</strong></article>'+
  '<article class="stat-card"><span>Average rating</span><strong>'+average+(average==='—'?'':' / 5')+'</strong><small>'+rated.length+' rated books</small></article></div>'+
+ '<article class="insight-panel goal-panel"><div class="panel-heading"><div><h3>Annual reading goal</h3><p class="muted-copy">Books finished this calendar year, using recorded finish dates.</p></div></div><div class="goal-progress"><strong id="goalCount">'+months.filter(m=>m.year===now.getFullYear()).reduce((n,m)=>n+m.count,0)+'</strong><span>of '+goal+' books</span></div><div class="goal-track"><span style="width:'+Math.min(100,months.filter(m=>m.year===now.getFullYear()).reduce((n,m)=>n+m.count,0)/goal*100)+'%"></span></div><div class="goal-controls"><label for="goalTarget">My target</label><input id="goalTarget" type="number" min="1" max="500" value="'+goal+'"><button type="button" id="saveGoal">Save goal</button><span id="goalMessage" role="status"></span></div></article>'+
  '<article class="insight-panel"><h3>Books finished · last six months</h3><p class="muted-copy">Based on finish dates saved in your catalogue.</p><div class="month-chart">'+bars+'</div></article>'+
- '<p class="data-footnote">'+datedRead+' of '+read+' books marked Read have a finish date. Older books without a recorded date are included in your totals, but not in the monthly chart.</p>';
+ '<article class="insight-panel annual-panel"><div class="panel-heading"><div><h3>Your annual reading review</h3><p class="muted-copy">A snapshot of a year in books.</p></div><select id="reviewYear" aria-label="Choose review year">'+yearOptions+'</select></div><div id="annualReview"></div></article>'+
+ '<p class="data-footnote">'+datedRead+' of '+read+' books marked Read have a finish date. Older books without a recorded date are included in your totals, but not in date-based charts or reviews.</p>';
+ $('saveGoal').onclick=()=>{
+  const input=$('goalTarget'),value=Number(input.value),message=$('goalMessage');
+  if(!Number.isInteger(value)||value<1||value>500){message.textContent='Choose a number from 1 to 500.';return}
+  try{localStorage.setItem(GOAL_KEY,String(value));message.textContent='Goal saved.';renderInsights()}catch(e){message.textContent='Could not save the goal on this device.'}
+ };
+ $('reviewYear').onchange=renderAnnualReview;
+ renderAnnualReview();
+}
+function renderAnnualReview(){
+ const root=$('annualReview');if(!root)return;
+ const year=Number($('reviewYear').value),finished=books.filter(b=>safeDate(b.finishedAt)?.getFullYear()===year);
+ const genreCounts=new Map(),authorCounts=new Map();
+ finished.forEach(b=>{
+  const genre=String(b.genre||'Uncategorised').split(/[,;|]/)[0].trim()||'Uncategorised';
+  genreCounts.set(genre,(genreCounts.get(genre)||0)+1);
+  const author=String(b.author||'Unknown author').trim();
+  authorCounts.set(author,(authorCounts.get(author)||0)+1);
+ });
+ const favouriteGenre=[...genreCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
+ const mostReadAuthor=[...authorCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
+ const favourite=finished.filter(b=>Number(b.rating)>0).sort((a,b)=>Number(b.rating)-Number(a.rating))[0];
+ const monthCounts=Array(12).fill(0);finished.forEach(b=>{const d=safeDate(b.finishedAt);if(d)monthCounts[d.getMonth()]++});
+ const busiest=Math.max(0,...monthCounts),busiestMonth=busiest?new Date(year,monthCounts.indexOf(busiest),1).toLocaleDateString(undefined,{month:'long'}):'—';
+ const safeTitle=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ root.innerHTML='<div class="review-stats"><div><strong>'+finished.length+'</strong><span>books finished</span></div><div><strong>'+genreCounts.size+'</strong><span>genres explored</span></div><div><strong>'+busiestMonth+'</strong><span>busiest month</span></div></div>'+
+ '<div class="review-highlights">'+
+ '<p><span>Most-read genre</span><strong>'+(favouriteGenre?safeTitle(favouriteGenre[0])+' ('+favouriteGenre[1]+')':'Not enough dated books yet')+'</strong></p>'+
+ '<p><span>Most-read author</span><strong>'+(mostReadAuthor?safeTitle(mostReadAuthor[0])+' ('+mostReadAuthor[1]+')':'Not enough dated books yet')+'</strong></p>'+
+ '<p><span>Highest-rated read</span><strong>'+(favourite?safeTitle(favourite.title)+' · '+Number(favourite.rating)+'/5':'No rated books with a finish date')+'</strong></p></div>'+
+ '<p class="data-footnote">This review uses finish dates recorded for '+year+' only. It does not assume dates for books without them.</p>';
 }
 function renderShelves(){
  const root=$('shelvesContent');if(!root)return;
